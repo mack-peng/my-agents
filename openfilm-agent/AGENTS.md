@@ -11,13 +11,13 @@ OpenFilm 封装 — 把 coding agent 变成 video agent：用**网页**做影片
 ```
 openfilm-agent 能为你做什么
 
-**1. 新建影片** — 告诉我内容与目标，我选片型、出分镜、做成片
+**1. 新建影片** — 告诉我内容与目标，我选片型、出脚本文本；你确认文本后，再做分镜和成片
 　示例："做一支 8 秒小红书竖版，介绍我们的 AI 工作台"
 
-**2. 从文档做片** — 给我文档（飞书链接 / 文章），我阅读、提炼编排、做成片
+**2. 从文档做片** — 给我文档（飞书链接 / 文章），我阅读、提炼、出脚本文本；你确认后做成片
 　示例："把这个 AI 调研周刊做成 60 秒竖版"
 
-**3. 改片** — 定向修改已有影片：文案/配色/节奏/换素材/加删镜头
+**3. 改片** — 定向修改已有影片：文案/配色/节奏/换素材/加删镜头；改文案先给文本确认
 　示例："把 workbench-intro 的副标题改掉，节奏再快一点"
 
 **4. 打开 / 续接** — 打开 Studio 继续编辑
@@ -130,16 +130,17 @@ window.film = {
 - 当前 `openfilm render` 只出画面+混音，**不烧字幕**；带字幕成片用 Studio 导出中心勾选「烧录字幕」（自动化可用导出 API 的 `burnSubtitles: true`）。
 - 竖屏字幕基线（1080×1920）：`y≈0.82`、字号 `3.8%`、黑色 box 深色片 `25%` / 浅色片 `62%`、圆角 `.22em`、padding `.55/.24em`、无描边无阴影；位置用相对比例，不写死像素（**数值以 `references/audio-subtitles.md` 为准**）。**新项目默认 y=0.72（带 ~1345–1420），有字幕的新片先经 Studio API 应用基线，否则压内容。**若压住正文/下一章标题/结尾大字，经 Studio 调位置。`at` / `speed` 改动字幕后随；换音频或换音色要重做 VTT。
 - **竖屏全片安全区**（2026-11 v3 红框实测入档）：顶部 0–220、内容 240–1480、右界 x≤940（右侧互动列）、字幕带 ~1502–1646（基线 0.82）、平台描述区 1620 以下留空（**数值以 `references/visual-qa.md` 为准**）；量边界用 `openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict`（成对重叠 + 安全区双检，结构不匹配 exit 2），**以实机截图标定为准、别凭记忆**。细则与实测教训见 `references/visual-qa.md`。
-- 字幕位置/样式属于人（`.film/subtitles.json`），**禁止文本编辑器直接改 JSON**；用户明确要求调整时，通过 Studio UI 或 Studio API 操作（等同于人在 Studio 改），改前先读当前配置。**例外**：没有浏览器会话、无法走 API 时可按 `references/audio-subtitles.md` 的权宜流程直改（先备份）。交付前抽 4 帧：开头、首个内容镜、密集信息镜、结尾。
+- 字幕位置/样式属于人（`.film/subtitles.json`），**禁止文本编辑器直接改 JSON**；用户明确要求调整时，通过 Studio UI 或 Studio API 操作（等同于人在 Studio 改），改前先读当前配置。**例外**：没有浏览器会话、无法走 API 时可按 `references/audio-subtitles.md` 的权宜流程直改（先备份）。交付前抽开头、首个内容镜、密集信息镜、结尾四帧，并补查关键事实触发词与切换瞬间。
 - **TTS 输入稿 ≠ 字幕显示稿**（读音改写表、"1M 读一兆"约定）与**口播稿自检** → `references/audio-subtitles.md`；画面/图表类 QA 教训（图表诚实、SVG 指针映射、look 高发问题）→ `references/visual-qa.md`
 
 ## 前期创作（pre-production）
 
-写页面之前先出脚本与分镜，规则、路由与闸门见 `references/preproduction.md`：
+写页面之前先出脚本文本并让用户确认，再出分镜；规则、路由与闸门见 `references/preproduction.md`：
 
 - **路由**：产品片 → `narrated-product-film`（有口播）/ `silent-product-demo`（无口播）+ `explainer-video`（30–90s 解释型）；技术讲解 → `technical-video-script`；通用双栏 AV 脚本与镜头表 → `scripting-and-storyboarding`；≤60s 竖版钩子 → `short-form-video-script`；新闻类 → `preproduction.md`「新闻类制作规则」
+- **调研周刊与有口播的资料改编**：读 [`editorial-cue-sheet`](.agents/skills/editorial-cue-sheet/SKILL.md)，先检查主线和相邻段落，再让 VTT 和画面重点共用录音触发词。
 - skill 在 `.agents/skills/`，**整篇读完照做**；与本文件或 openfilm 铁律冲突时以本文件/铁律为准
-- **闸门**：brief → beats → AV 脚本+镜头表，sign-off 后才写页面；≤15s 单信息走轻量模式（promise + 3–5 行镜头表）
+- **闸门**：brief → beats → **脚本文本（内部独立审稿通过，再交用户确认）** → 镜头表；文本未确认不写页面；≤15s 单信息走轻量模式（promise + 脚本文本 + 3–5 行镜头表）。审稿细则见 `references/script-review.md`。
 - 上游缺失的兄弟 skill（brand-profile 等）用本 agent 的输入替代，见 `preproduction.md`「skill 边界」
 
 ## 人机协作规则（重要）
@@ -156,7 +157,9 @@ window.film = {
 
 - 每个 workflow 声明的确认点（闸门 / 版本）完成后：输出总结 + 明确询问 "<阶段>完成，请确认是否继续？（回复 OK 继续 / 指出要改的）"
 - 用户确认前不动手；用户提修改意见 → 回到对应步骤，不跳步
-- 分镜表确认后转为 **TODO 清单**（`[~] 进行中` / `[x] 已完成（带结果）` / `[ ] 待处理`），禁批量勾选，交付前清零
+- **脚本文本确认后**出镜头表，再转 **TODO 清单**（`[~] 进行中` / `[x] 已完成（带结果）` / `[ ] 待处理`），禁批量勾选，交付前清零
+
+**文本先行**：新建或改片的文案/叙事先以脚本文本确认——口播、屏幕字、段落职责按 `templates/script.md` 写成完整稿；新片确认后归档到 `preproduction/script.md`。交用户前，作者先逐句朗读，再由未参与写稿的审稿者按 `references/script-review.md` 冷读和复核；未通过就重写，不让用户代替内部审稿。文本未确认，不出正式镜头表、不写页面、不改 VTT。镜头表是确认稿的制作计划，不是用户审的文本稿（用户明确要审镜头表时再给）。
 
 **Hard Stop**（不做不请自来的动作）：
 
@@ -172,18 +175,19 @@ window.film = {
 
 ## 标准工作流
 
-**做片**（顺序固定：脚本 sign-off → 建工程 → VO → 写页面）：
+**做片**（顺序固定：脚本文本内部审稿 → 用户确认 → 镜头表 → 建工程 → VO → 写页面）：
 
-1. **前期创作**：读 `references/preproduction.md` + 路由到的片型 skill，出 brief → beats → AV 双栏脚本 + 镜头表并 sign-off（≤15s 轻量模式可合并；合并点以各 workflow 声明为准）；有旁白时按字数预算估秒（`references/audio-subtitles.md`）
-2. 仓库根执行 `openfilm open output/<film-name>` 建片（Studio 很快在场，用户在浏览器里实时看变化、可随时手动编辑）
-3. **有旁白：先出全部 VO，再写页面**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 得词级时间 → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
-4. **写页面 Pre-flight（缺一步不得动手）**：读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）→ 按安全区留空（数值以 references 为准）→ **有字幕时**先应用字幕基线（`references/audio-subtitles.md`；无字幕片跳过、不碰 `.film/subtitles.json`）→ 按 cue 表写页面 + 编排 film.html（`frame(0)` 即 starting state；一镜一页、同 section 顺序 `at`；viewport 匹配画幅）→ 第一版写完跑 `probe-safe-area.mjs` 量化边界
-5. 在影片目录内 `openfilm look` 校验（确定性 + 报错 + 响度；不校验字幕层），修 → look → 修，直到干净
-6. **后期验收**：按 `workflows/delivery-check.md` 执行（Story QA / 390px / 字幕 4 帧 / 混音 / 封面 / TODO 清零 / 交付说明）
-7. 交付 = Studio 预览 + 交付说明；**默认不导出**——用户在 Studio 操作；仅用户明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
-8. 需要生成的素材 → `get`（先引导用户在 Studio 配好服务商 key）
+1. **脚本文本先行**：读 `references/preproduction.md` + 路由到的片型 skill，出 brief → **视频脚本（文本内容编排：开场/段落/口播原句/屏幕字/结尾）** → 按 `references/script-review.md` 内部审稿与修改；**通过后交用户确认完整口播文本**，确认后才出镜头表并制作（≤15s 轻量模式可合并；合并点以各 workflow 声明为准）；有旁白时按字数预算估秒（`references/audio-subtitles.md`）。
+2. **镜头表**：文本确认后出 `page` / `at` / `duration`（预算）/ 画面 / starting state / core-cut，转 TODO 清单。
+3. 仓库根执行 `openfilm open output/<film-name>` 建片（Studio 很快在场，用户在浏览器里实时看变化、可随时手动编辑）
+4. **有旁白：先出全部 VO，再写页面**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 得词级时间 → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
+5. **写页面 Pre-flight（缺一步不得动手）**：读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）→ 按安全区留空（数值以 references 为准）→ **有字幕时**先应用字幕基线（`references/audio-subtitles.md`；无字幕片跳过、不碰 `.film/subtitles.json`）→ 按 cue 表写页面 + 编排 film.html（`frame(0)` 即 starting state；一镜一页、同 section 顺序 `at`；viewport 匹配画幅）→ 第一版写完跑 `probe-safe-area.mjs` 量化边界
+6. 在影片目录内 `openfilm look` 校验（确定性 + 报错 + 响度；不校验字幕层），修 → look → 修，直到干净
+7. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
+8. 交付 = Studio 预览 + 交付说明；**默认不导出**——用户在 Studio 操作；仅用户明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
+9. 需要生成的素材 → `get`（先引导用户在 Studio 配好服务商 key）
 
-**改片**：先读 film.html、相关页面与 VTT → 只改意图内部分 → `look` 复验（结构性改动先按 `references/preproduction.md` 做 structure diagnosis，再按 workflow 声明的确认点执行）。
+**改片**：先读 film.html、相关页面与 VTT；**改文案时先出改后的脚本文本，按 `references/script-review.md` 审过后请用户确认**，再改页面/VTT → 只改意图内部分 → `look` 复验（结构性改动先按 `references/preproduction.md` 做 structure diagnosis，再按 workflow 声明的确认点执行）。
 
 ## 输入输出
 
@@ -207,6 +211,6 @@ window.film = {
 | "改片" / 对已有影片定向修改（菜单 3） | `workflows/edit-film.md` |
 | "打开" / "续接"（菜单 4） | 本文件「入口与命令」直接执行 `open`，无需读 workflow |
 | "从示例起步"（菜单 5） | `open <github url>` 导入后，如需改造按 `workflows/edit-film.md` 流程 |
-| "校验" / "检查" / "交付"（菜单 6） | `workflows/delivery-check.md`（look → Story QA → 390px → 字幕 4 帧 → 混音 → 封面 → TODO 清零 → 交付说明）；导出默认用户在 Studio 操作，仅显式要求时 agent 执行 |
-| "写脚本" / "出分镜" / "脚本评审" / "前期" | `references/preproduction.md` + 按片型路由到 `.agents/skills/` 对应 skill |
+| "校验" / "检查" / "交付"（菜单 6） | `workflows/delivery-check.md`（look → 脚本审稿记录 / Story QA → 390px → 字幕与关键事实抽帧 → 混音 → 封面 → TODO 清零 → 交付说明）；导出默认用户在 Studio 操作，仅显式要求时 agent 执行 |
+| "写脚本" / "出分镜" / "脚本评审" / "前期" | `references/preproduction.md` + 按片型路由到 `.agents/skills/` 对应 skill；**先出脚本文本并确认，再出分镜** |
 | "做封面" / "发布文案" / "小红书封面" | `workflows/publish-kit.md` |

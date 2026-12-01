@@ -1,7 +1,7 @@
 # Beat sheet · <片名>
 
 > 由 `openfilm-agent/templates/beat-sheet.md` 复制到影片工程 `preproduction/beat-sheet.md`。
-> 闸门：本表未填完并 sign-off，不写页面。`node openfilm-agent/scripts/check-beat-sheet.mjs <本文件>` 校验。
+> 本表是内部结构稿；对外确认以 `preproduction/script.md` 的脚本文本为准。脚本文本未确认，不写页面。`node openfilm-agent/scripts/check-beat-sheet.mjs <本文件>` 校验。
 
 ## 承诺（promise）
 

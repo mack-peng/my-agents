@@ -47,7 +47,7 @@ No build, test, or lint at the root level.
 | `aliyun-agent` | `bailian-cli` / `bailian-gen` / `bailian-protocol` | 百炼主入口；从 `~/.bailian/skills` 手工复制，无 lock |
 | `image-agent` | `bailian-gen` / `bailian-protocol` / `prompt-images` | 生图 prompt 走 `prompt-images`（Replicate Apache-2.0）；百炼 skill 从 `~/.bailian/skills` 手工复制无 lock，`prompt-images` 有 `skills-lock.json` |
 | `xhs-agent` | `minitool-zip-builder`（平台分发） / `redapp-cli`（平台分发） | 两个平台 skill 本体均已提交；对应 CLI（audit 的 Node / Python、redapp 的 npm 包 `redskillhub-upload`）按需使用，不预装 |
-| `openfilm-agent` | `scripting-and-storyboarding` / `short-form-video-script` / `explainer-video` / `narrated-product-film` / `silent-product-demo` / `technical-video-script` | 前期创作（脚本/分镜/钩子），全部 MIT、装后剔除 evals；路由见其 `references/preproduction.md`，不跑 `skills update` |
+| `openfilm-agent` | `scripting-and-storyboarding` / `short-form-video-script` / `explainer-video` / `narrated-product-film` / `silent-product-demo` / `technical-video-script` / `editorial-cue-sheet` | 前期创作与口播对时。路由见 `references/preproduction.md` 和各工作流；`editorial-cue-sheet` 为本地维护，内含 MIT 剪辑参考 |
 
 `design-agent` 的 `web-design-guidelines` 为本地安装、不提交（上游未声明 license），仅提交 `design-agent/skills-lock.json`。
 

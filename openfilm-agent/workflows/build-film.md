@@ -1,7 +1,7 @@
 # 引导建片（新建影片完整流程）
 
 适用：用户要新建影片（使用入口菜单 1），或描述了内容与目标但没有现成片子。
-原则：**一次采集齐 → 选片型 → 分镜 sign-off 后才动手 → 制作 → 交付说明**。
+原则：**一次采集齐 → 选片型 → 脚本文本内部审稿通过 → 用户 sign-off → 镜头表 → 制作 → 交付说明**。
 
 ## Step 1 采集需求（一次问齐，不挤牙膏）
 
@@ -33,44 +33,48 @@
 - skill 是方法与质量红线（属于这个主题、用真实数字与品牌、保持可编辑），**不是现成模板**——设计仍要为这个主题现做
 - 同时读 `references/preproduction.md` 并路由到 `.agents/skills/` 的片型 skill（产品片/技术讲解/钩子规则），前期产物按其闸门走
 
-## Step 3 方案 sign-off（未确认不动手）
+## Step 3 脚本文本 sign-off（文本先行，未确认不动手）
 
-**本流程把 `references/preproduction.md` 的闸门 1–3 合并为一次确认**（轻量模式再合并 promise + 镜头表）；闸门定义以 preproduction 为准。
+**先出视频脚本（文本内容编排），内部审稿通过、用户确认文本后才出镜头表/写页面。** 本流程把 brief + beats 合入脚本方案，但**脚本闸门必须单独确认**；镜头表是文本确认后的制作计划，不替代脚本确认。beats 只作内部结构，不单独让用户审；对外确认以完整口播文本为准。
 
-产出并等用户确认（列定义与轻量模式见 `references/preproduction.md`）：
+产出并等用户确认（列定义见 `references/preproduction.md`）：
 
-1. 一句话**promise**（看完记住什么，这支片子的 idea 为什么贴主题）
-2. **beats**：每拍职责 ｜ 新增信息 ｜ 证明画面（数字/事实来自确认过的材料）
-3. **AV 双栏脚本**：声音（口播原句精确到字 + 音效）｜ 画面（这拍屏幕上是什么）；≤60s 竖版按 `preproduction.md`「Hook」过前三秒
-4. **镜头表**：`page` ｜ `at` ｜ `duration`（**预算值**，有旁白时最终以 VO 实际时长回填，见 `references/audio-subtitles.md`）｜ 画面/构图 ｜ 动效意图 ｜ VO ｜ 屏幕字 ｜ 声音 ｜ starting state ｜ core/cut
-5. 素材清单：用 `input/` 里哪些文件（列文件名 + 可得性）
-6. 假设与默认值（用户没明说的项）
+1. 一句话 **promise**（看完记住什么，这支片子的 idea 为什么贴主题）
+2. **脚本文本**：开场、段落、口播原句、屏幕短字、结尾；每段写职责与承接（模板 `templates/script.md`）；≤60s 竖版按 `preproduction.md`「Hook」过前三秒
+   - 技术讲解和资料改编用 [`editorial-cue-sheet`](../.agents/skills/editorial-cue-sheet/SKILL.md) 检查段间承接；画面证据先写在段落备注里，不进正式分镜。
+3. 素材清单：用 `input/` 里哪些文件（列文件名 + 可得性）
+4. 假设与默认值（用户没明说的项）
 
-轻量模式（≤15s 单信息）：只出 1 + 4（3–5 行镜头表），其余合并进方案说明。
-确认后：镜头表**转为 TODO 清单**（每镜一项），制作中按 AGENTS.md「编排纪律」逐镜跟踪，交付前清零。
+**交用户前先审稿**：作者逐句朗读，交给未参与写稿的审稿者按 `references/script-review.md` 冷读；有不自然的句子、断掉的因果或无法兑现的承诺，就在内部重写并复审。交付给用户的是通过审稿的**完整口播原文**，附必要的事实说明；不把审稿负担转给用户。
 
-## Step 4 制作（确认后）
+**确认话术**：「脚本文本已审过，请确认内容（回复 OK 继续 / 指出要改的）」。
 
-**顺序固定：建工程 → 产出全部 VO → 写页面**（有旁白的片子若先写页面再补 VO，页内时刻表会全量重算）。
+- 轻量模式（≤15s 单信息）：promise + 脚本文本 + 3–5 行镜头表一次确认；脚本文本仍是主体。
+- 文本确认后才进入 Step 4：出正式镜头表，转 TODO，再制作。
 
-1. `openfilm open output/<film-name>` 建片（Studio 很快在场）
-2. **有旁白：先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 词级时间 → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
-3. **写页面 Pre-flight（缺一步不得动手）**：
+## Step 4 镜头表 + 制作（文本确认后）
+
+**顺序固定：出镜头表 → 建工程 → 产出全部 VO → 写页面**（有旁白的片子若先写页面再补 VO，页内时刻表会全量重算）。镜头表从确认过的 `script.md` 派生，不重新改口播。
+
+1. **出镜头表**：`page` / `at` / `duration`（预算值，有旁白时最终以 VO 实际时长回填，见 `references/audio-subtitles.md`）/ 画面/构图 / 动效意图 / VO / 屏幕字 / 声音 / starting state / core-cut；转 TODO 清单。
+2. `openfilm open output/<film-name>` 建片（Studio 很快在场）；将已通过的 `input/<slug>-script-review.md` 归档为工程内 `preproduction/script-review.md`，与用户确认版 `script.md` 对应。
+3. **有旁白：先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 词级时间 → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
+4. **写页面 Pre-flight（缺一步不得动手）**：
    - 读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）
    - **有字幕时**先应用字幕基线（见 `references/audio-subtitles.md`；无字幕片跳过，不碰 `.film/subtitles.json`）
    - 按 cue 表逐拍写页面（`frame(0)` 即 starting state；一镜一页、同 section 用 `at` 硬切；viewport 匹配画幅）
-4. 第一版写完跑 `node openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict output/<film-name>` 量化边界（通用探针，自动读 viewport）；越界先修再继续，改版后再跑
-5. 影片目录内 `look` 循环校验，修到干净（同步勾 TODO）
-6. **第一版完成 → 展示接触表并等用户反馈**（"第一版完成，请确认（OK 继续 / 指出要改的）"），按反馈迭代，不自认为完成
-7. Studio 人机共编（保留 `overrides` 与 `locked` 轨道）
-8. **后期验收**：按 `workflows/delivery-check.md` 执行（Story QA / 390px / 字幕 4 帧 / 混音 / 封面 / TODO 清零 / 交付说明）
-9. **默认不导出**：交付 = Studio 预览 + 交付说明；仅用户当次明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
+5. 第一版写完跑 `node openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict output/<film-name>` 量化边界（通用探针，自动读 viewport）；越界先修再继续，改版后再跑
+6. 影片目录内 `look` 循环校验，修到干净（同步勾 TODO）
+7. **第一版完成 → 展示接触表并等用户反馈**（"第一版完成，请确认（OK 继续 / 指出要改的）"），按反馈迭代，不自认为完成
+8. Studio 人机共编（保留 `overrides` 与 `locked` 轨道）
+9. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
+10. **默认不导出**：交付 = Studio 预览 + 交付说明；仅用户当次明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
 
 双版（横 + 竖）就建两个工程（如 `xxx` 与 `xxx-vertical`），页面同源改造、版面重排而非缩放。
 
 ## Step 5 交付说明
 
-按 `workflows/delivery-check.md` 输出交付说明。本流程补充：构思与贴题理由、前期产物路径（工程 `preproduction/script.md` + `shotlist.md`，用户改文案从这里改）、用户下一步能提供什么（logo / 真实截图 / 定稿文案）、可改点（哪些文字/数字在页面里可直接改）。
+按 `workflows/delivery-check.md` 输出交付说明。本流程补充：构思与贴题理由、前期产物路径（`preproduction/script.md` 为已确认脚本文本；`shotlist.md` 为制作计划；用户改文案先改 script.md 并重走文本确认）、用户下一步能提供什么（logo / 真实截图 / 定稿文案）、可改点（哪些文字/数字在页面里可直接改）。
 
 ## 写页面 Heuristics（开写前扫一眼，`look` 修不掉的坑）
 
@@ -85,7 +89,7 @@
 
 - ❌ 用可套任何公司的泛化动画（skill 红线：必须属于这个主题）
 - ❌ 编数字 / 编引用；用 logo 时重画而不是原样使用
-- ❌ 未 sign-off 就动手；没出 AV 脚本与镜头表就写页面（轻量模式也要 promise + 镜头表）；跳过 `look` 直接交付
+- ❌ 脚本文本未经过内部独立审稿就让用户确认；未确认文本就出正式镜头表/写页面；把脚本文本当镜头表用（轻量模式也要先确认 promise + 脚本文本）；跳过 `look` 直接交付
 - ❌ 镜头表缺 starting state / core-cut 就开工；没有真实素材就用假界面顶替（新闻类硬门槛）
 - ❌ 动 `locked` 轨道 / `overrides`；重编码媒体文件
 - ❌ 擅自下载大文件；声音服务未配 key 就假装能用
