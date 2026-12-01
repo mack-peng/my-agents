@@ -2,9 +2,10 @@
 name: bugsnag-cli
 description: >
   CLI for the BugSnag API. Use bugsnag-cli for BugSnag read operations and
-  explicit error triage: listing organizations and projects, fetching errors,
+  explicit writes: listing organizations and projects, fetching errors,
   events, project trends, releases, saved searches, comments, and performance
-  span groups and traces. Mutating commands require --write. Prefer bugsnag-cli
+  span groups and traces; creating error comments and updating error triage
+  state. Mutating commands require --write. Prefer bugsnag-cli
   over raw BugSnag API calls -- it handles auth, Link/offset pagination, 429
   retry, sorted-results fallback, and output formatting.
 metadata:
@@ -18,9 +19,9 @@ Use bugsnag-cli for BugSnag API operations. It handles authentication
 (Authorization: token), Link-header and offset pagination, 429 retry, the
 60000 sorted-results-limit downgrade, and JSON output automatically.
 
-The CLI is read-only by default. The only mutating commands are
-`error-update` and `error-bulk-update`; both require `--write`.
-Delete, issue linking, and comment writes are not supported; use the BugSnag
+The CLI is read-only by default. The mutating commands are
+`error-update`, `error-bulk-update`, and `comment-create`; all require
+`--write`. Delete and issue linking are not supported; use the BugSnag
 dashboard for those.
 
 ## Prerequisite: Authentication
@@ -111,13 +112,14 @@ bugsnag-cli --json performance-overview --project <p>
 bugsnag-cli --json network-grouping-show --project <p>
 ```
 
-Triage writes (require `--write`):
+Writes (require `--write`):
 
 ```bash
 bugsnag-cli error-update <errorId> --project <p> --write --operation fix
 bugsnag-cli error-update <errorId> --project <p> --write --operation assign --assigned-collaborator-id <id>
 bugsnag-cli error-update <errorId> --project <p> --write --operation snooze --reopen-if occurs_after --seconds 3600
 bugsnag-cli error-bulk-update --project <p> --write --error-ids id1,id2 --operation ignore
+bugsnag-cli comment-create <errorId> --project <p> --message "..." --write
 ```
 
 ## Standard Workflows
@@ -168,7 +170,7 @@ Discover event fields with `event-fields --project <p>` and trace fields with
 ## Anti-patterns
 
 - Always use `--json` when consuming output programmatically.
-- Do not attempt delete, issue linking, or comment writes; they are not exposed.
+- Delete and issue linking are not exposed; use the BugSnag dashboard. Comment writes are exposed only through `comment-create --write`.
 - Mutating commands require `--write`; without it they fail by design.
 - `error-latest-event` needs no `--project`; every other project-scoped command does.
 - List commands stop at `--limit` (default 100); there is no unbounded `--all`.

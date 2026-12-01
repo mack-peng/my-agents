@@ -2,13 +2,22 @@
 
 ## Default Read-Only + Explicit Writes
 
-- The CLI is read-only by default. Only `error-update` and `error-bulk-update`
-  mutate BugSnag state, and both require `--write`.
+- The CLI is read-only by default. Only `error-update`, `error-bulk-update`,
+  and `comment-create` mutate BugSnag state, and all require `--write`.
 - Without `--write` the CLI exits 1 with a clear error.
-- Delete, create/link/unlink issue, and comment writes are not supported; use
-  the BugSnag dashboard.
+- Delete and create/link/unlink issue are not supported; use the BugSnag
+  dashboard. Comment writes are supported only as append-only
+  `comment-create`; there is no comment update or delete.
 - `discard` is not delete: it stops future events and can be reversed with
   `undiscard`.
+
+## Comment Writes
+
+- `comment-create <errorId> --project <p> --message "..." --write` appends a
+  comment to an error group.
+- Comments are append-only; `comment-create` does not update or delete.
+- A personal auth token inherits the user's project role. A 403 means the user
+  behind the token lacks write access for that project.
 
 ## Auth & Config
 

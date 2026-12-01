@@ -2,15 +2,15 @@
 
 BugSnag 错误监控工作台代理 — 通过自研 `bugsnag-cli` 做错误查询、项目健康、发布回归、性能排查、全景画像与 AI 根因分析，产出错误报告；配置飞书模式后，报告可归档到飞书知识库。
 
-- CLI 本体与完整架构文档在 `~/Cli-projects/bugsnag-cli/`（需求真值 `docs/spec.md`）。Node+TS+zod，覆盖 42 个 API 命令，**默认只读**；仅 `error-update` / `error-bulk-update` 两个 triage 写命令，必须带 `--write`。
+- CLI 本体与完整架构文档在 `~/Cli-projects/bugsnag-cli/`（需求真值 `docs/spec.md`）。Node+TS+zod，覆盖 43 个 API 命令，**默认只读**；写命令为 `error-update` / `error-bulk-update` / `comment-create`，必须带 `--write`。
 - **命令真值**：本目录 `.agents/skills/bugsnag-cli/SKILL.md` + `references/pitfalls.md`（由 `bugsnag-cli skill-install --target opencode --local` 生成；CLI 升级后重新生成，**勿手抄**）。不确定的命令先 `bugsnag-cli <cmd> --help`。
 
 ## 只读默认 + 显式写边界
 
 - **默认只读**：查询、全景、深度分析、报告产出都不改 BugSnag 状态。
-- **写操作仅在用户明确要求时执行**：只允许 `error-update` / `error-bulk-update`，且命令必须带 `--write`。
-- **禁止** delete、issue 链接（create/link/unlink）、comment 写操作 — 引导用户去 Dashboard。
-- 本 agent 产出的是分析与报告；除用户明确要求的 triage 外，不做整改。
+- **写操作仅在用户明确要求时执行**：只允许 `error-update` / `error-bulk-update` / `comment-create`，且命令必须带 `--write`。
+- **禁止** delete、issue 链接（create/link/unlink）、comment 修改/删除 — 引导用户去 Dashboard；comment 仅允许追加（`comment-create`）。
+- 本 agent 产出的是分析与报告；除用户明确要求的 triage / 工单关联 comment 外，不做整改。
 
 ## 使用入口（重要）
 
@@ -40,7 +40,7 @@ bugsnag-agent 能为你做什么
 
 **当前环境预检**
 
-- bugsnag-cli：✅ 就绪（v0.2.0）/ ❌ 未安装
+- bugsnag-cli：✅ 就绪（v0.3.0）/ ❌ 未安装
 - BugSnag token：✅ 已配置 / ❌ 未配置（执行查询时由用户自行 config-set）
 - 报告目录工作台根 `output/`：✅ 就绪
 - 飞书归档：⬜ 未启用（本地模式）/ ✅ 已启用
@@ -70,7 +70,7 @@ which lark-cli >/dev/null 2>&1 && echo "lark-cli: present" || echo "lark-cli: mi
 
 ## 其他 agent 快速对接
 
-外部 agent（develop-agent / 工作流脚本等）直接调 CLI 查询即可，**不产生任何持久化**；需要归档时显式说「保存报告」走同一持久化分支。命令用法见 `.agents/skills/bugsnag-cli/SKILL.md`（Quick Reference + pitfalls）；全景同口径的列表命令见下方工作流 1。**写操作仅限用户明确要求 + `--write`**，外部 agent 不应默认调用 `error-update` / `error-bulk-update`。
+外部 agent（develop-agent / 工作流脚本等）直接调 CLI 查询即可，**不产生任何持久化**；需要归档时显式说「保存报告」走同一持久化分支。命令用法见 `.agents/skills/bugsnag-cli/SKILL.md`（Quick Reference + pitfalls）；全景同口径的列表命令见下方工作流 1。**写操作仅限用户明确要求 + `--write`**，外部 agent 不应默认调用 `error-update` / `error-bulk-update` / `comment-create`。
 
 ## 大输出纪律（先落盘，聚合后再进对话）
 
@@ -206,8 +206,20 @@ bugsnag-cli error-bulk-update --project <slug> --write --error-ids id1,id2 --ope
 ```
 
 - 先 `error-show` 确认目标；执行后检查返回的 status / discarded。
-- 禁止 delete、issue 链接、comment 写；这些引导去 Dashboard。
+- 禁止 delete、issue 链接；这些引导去 Dashboard。
 - 用户没有明确说“改状态 / 标记 / 分配 / discard”时，不要写。
+
+### 9. 关联工单 comment（仅在用户明确要求时）
+
+```bash
+bugsnag-cli comment-create <errorId> --project <slug> --write \
+  --message $'已建 Jira 工单：ABC-123\nhttps://jira.example.com/browse/ABC-123'
+```
+
+- 仅用于把已有 Jira / 工单链接回写到对应 BugSnag error group；不写分析结论。
+- 写前先 `comment-list` 查重：同组已有对应 key 的 comment 则跳过。
+- 一组多工单时，一条 comment 列全（不要一组发多条）。
+- 禁止修改/删除 comment；append-only。
 
 ## 报告持久化
 
@@ -253,8 +265,8 @@ lark-cli docs +create --api-version v2 --doc-format markdown \
 
 ## 安全原则
 
-- 默认只读；只有用户明确要求 triage 时才执行 `error-update` / `error-bulk-update`，且必须带 `--write`。
-- 不执行 delete、issue 链接、comment 写操作；不产出"帮你 delete"的误导操作。
+- 默认只读；只有用户明确要求 triage / 工单关联 comment 时才执行 `error-update` / `error-bulk-update` / `comment-create`，且必须带 `--write`。
+- 不执行 delete、issue 链接、comment 修改/删除；comment 仅允许追加。不产出"帮你 delete"的误导操作。
 - token 存 `~/.bugsnagrc` 不进仓库；`config-show` 输出已脱敏，截图/转载报告时同样脱敏
 - 预检与配置引导只回显开关（present/missing），绝不回显 token 或 WIKI_ID 的值
 - `--json` 错误统一 `{ isError: true, error: "..." }`，脚本消费前先查 `isError`

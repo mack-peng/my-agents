@@ -27,7 +27,7 @@ No build, test, or lint at the root level.
 - **`image-agent/`** — OpenCode-native still-image agent。封面 / 分享图 / 自由图 / 改图 / 从文档出图；手工排版用 HTML/CSS/SVG 经 Playwright 截图（`scripts/shoot.mjs`），AI 生图/改图委托 aliyun-agent（`bl`）/ volcengine-agent（`ve`），真实摄影素材用已发布的 `unsplash` CLI（`@orangemust/unsplash-cli`，key 存系统 keychain 或 `~/.unsplashrc` / `UNSPLASH_ACCESS_KEY`；备用脚本 `scripts/unsplash.mjs` 依次读环境变量 / `~/.unsplashrc` / 系统 keychain）。输入 `input/`，输出 `output/<slug>/`；字体只保留 URL，按需下载到 `input/brand/fonts/`（不入 git）。
 - **`xhs-agent/`** — OpenCode-native 小红书小工具全流程 agent。5+1 工作流：打包合规 zip（平台 skill `minitool-zip-builder` 离线 12 步 + 审计脚本）/ 上架素材（委托 image-agent）/ 推广笔记（骨架池 + 数字回溯）/ 竞品监测 / 数据回流 / Agent 托管（`.agents/skills/redapp-cli/` 登录 / 上传 / 预览 / 送审 / 审核状态，CLI 渐进引导，**不主动装 npm 依赖**）。产物落工作台根 `output/`（gitignored）；token 存 `~/.skillhub-upload/`（自身管理，不入库）。
 - **`browser-use-agent/`** was deleted — check git history (`main.py`, `pyproject.toml`, `uv.lock`, `DEEPSEEK_API_KEY` in `.env`) if referenced.
-- **`bugsnag-agent/`** — bugsnag-cli wrapper，**默认只读、显式写** 的 BugSnag 错误分析 agent（全景 / 深度分析 / 项目健康 / 发布回归 / 性能排查 / 报告归档）。命令真值在 `bugsnag-agent/.agents/skills/bugsnag-cli/`（`bugsnag-cli skill-install --target opencode --local` 生成，勿手抄）；报告落工作台根 `output/`（gitignored），飞书归档按 `bugsnag-agent/.env` 开关。triage 写操作仅允许 `error-update` / `error-bulk-update` 且必须带 `--write`。
+- **`bugsnag-agent/`** — bugsnag-cli wrapper，**默认只读、显式写** 的 BugSnag 错误分析 agent（全景 / 深度分析 / 项目健康 / 发布回归 / 性能排查 / 报告归档）。命令真值在 `bugsnag-agent/.agents/skills/bugsnag-cli/`（`bugsnag-cli skill-install --target opencode --local` 生成，勿手抄）；报告落工作台根 `output/`（gitignored），飞书归档按 `bugsnag-agent/.env` 开关。写操作仅允许 `error-update` / `error-bulk-update` / `comment-create` 且必须带 `--write`；comment 仅追加。
 
 ## Skills
 
