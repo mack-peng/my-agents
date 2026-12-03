@@ -84,6 +84,7 @@ git --version                     # Studio 版本保存需要（本机 ✅）
 - **已获用户授权的 fork 改动记录**（同步上游时留意分歧）：「小红书」导出预设 feed 3:4 → **vertical 9:16**（1080×1920，2026-10-28，commit d033389 @ `feat/bailian-provider`）；百炼 provider 为未提交状态的同仓改动。
 - `openfilm` — 完整手册（约千字）；**实现/改片前先跑一次**，细节以手册为准
 - `open [folder | url]` — 建/开影片；相对路径按 cwd 解析；GitHub 地址会被复制进 projects 库后打开
+- 启动 Studio 的 cwd 必须是长期保留的工作台根或影片工程目录，不能是 `tmp/` 等会被清理的目录；`open` 和 `get` 都可能启动 Studio，导出子进程会继承其 cwd，目录删除后会报 `ENOENT ... uv_cwd`。建片时优先从工作台根执行 `openfilm open output/<film-name>`。
 - `look [what] [t | a-b]` — 校验：接触表 + 同一 t 两遍乱序绘制比对 + 页面报错/字体失败/缺失音频/被裁文本检查 + 响度（integrated LUFS / true peak）（**不校验字幕**）；`look 4.5` 单帧、`look 3-6` 区间、`look assets/a.mp4` 媒体文件
 - `render [a-b]` — 导出 MP4（画面+混音；**不烧字幕**；`--4k` / `--blur` 运动模糊 / `--alpha` 透明）；带字幕成片走 Studio 导出中心「烧录字幕」；**默认不执行——导出由用户在 Studio 操作，仅用户当次明确要求"你来导出"时才运行**；输出走项目根默认路径，禁止 `--out` 指向 Desktop/Downloads
 - `get [what]` — 生成配音/音乐/音效/转写/图像/视频（需用户在 Studio → Settings → Providers 用自己的 key 连接服务商；视频 clip 贵，需用户在 Studio 确认）；单独运行可看哪些已连接
@@ -157,7 +158,7 @@ window.film = {
 
 - 每个 workflow 声明的确认点（闸门 / 版本）完成后：输出总结 + 明确询问 "<阶段>完成，请确认是否继续？（回复 OK 继续 / 指出要改的）"
 - 用户确认前不动手；用户提修改意见 → 回到对应步骤，不跳步
-- **脚本文本确认后**出镜头表，再转 **TODO 清单**（`[~] 进行中` / `[x] 已完成（带结果）` / `[ ] 待处理`），禁批量勾选，交付前清零
+- **脚本文本确认后**出镜头表，再转 **TODO 清单**（`[~] 进行中` / `[x] 已完成（带结果）` / `[ ] 待处理`），禁批量勾选，交付前清零；TODO 记镜头执行明细，工程使用 `task.md` 时把阶段状态与确认结论回写其中
 
 **文本先行**：新建或改片的文案/叙事先以脚本文本确认——口播、屏幕字、段落职责按 `templates/script.md` 写成完整稿；新片确认后归档到 `preproduction/script.md`。交用户前，作者先逐句朗读，再由未参与写稿的审稿者按 `references/script-review.md` 冷读和复核；未通过就重写，不让用户代替内部审稿。文本未确认，不出正式镜头表、不写页面、不改 VTT。镜头表是确认稿的制作计划，不是用户审的文本稿（用户明确要审镜头表时再给）。
 
@@ -166,21 +167,22 @@ window.film = {
 - **默认不导出**：不 `render`、不自动 Studio 导出/烧字幕——导出由用户在 Studio 操作；仅用户当次明确说"你来导出"时才执行，输出走项目根默认路径，禁止写 Desktop/Downloads
 - 不替用户做 `get` 媒体（需先配 key；视频 clip 需用户在 Studio 确认）；provider 报错先报告用户，不静默切换服务商
 - 不自动跳过 workflow 声明的确认点；不把未确认的内部内容做进片子
-- 不动 `locked` 轨道与 `overrides`；不关用户的 Studio；不跑 `openfilm update`；不改 OpenFilm fork/CLI/Studio 代码
+- 不动 `locked` 轨道与 `overrides`；不无故关闭用户的 Studio（导出故障需重启时按 `workflows/delivery-check.md` 空闲恢复）；不跑 `openfilm update`；不改 OpenFilm fork/CLI/Studio 代码
 
 **Context 隔离**：
 
 - 长文档先落盘 `input/`（gitignored）；设计阶段只引用落盘文件与确认过的选取表，不在对话里重贴全文
 - 跨环节只传"确认过的结论"（选取表 / 分镜表 / TODO 状态），不传原始全文与中间产物
+- 多阶段或需要跨会话接续的工程，在工程根用 `templates/task.md` 建一份 `task.md`，记录生效脚本、阶段结果、确认状态和下一步。只有本片有特殊执行顺序或人工确认点，或需要脱离本工作台跨电脑接续时，才从 `templates/project-AGENTS.md` 建薄的项目 `AGENTS.md`；**建立项目 `AGENTS.md` 时必须同时建立 `task.md`**，因为模板依赖其中的当前状态。通用制作规则仍在本 agent，不复制到每个项目。≤15s 单信息轻量片不强制建立这两份文件。进度与可核对的检查结果随时更新，只有人确认后才将草稿标为「已确认」并推进受控阶段。新会话先读项目 `AGENTS.md`（若有）、`task.md`（若有）和它们指向的生效文件；跨电脑移动的是包含工程、素材及 `.film/` 的完整目录。文件是执行依据，不保证 AI 不犯错，结果仍由人复核。
 
 ## 标准工作流
 
 **做片**（顺序固定：脚本文本内部审稿 → 用户确认 → 镜头表 → 建工程 → VO → 写页面）：
 
 1. **脚本文本先行**：读 `references/preproduction.md` + 路由到的片型 skill，出 brief → **视频脚本（文本内容编排：开场/段落/口播原句/屏幕字/结尾）** → 按 `references/script-review.md` 内部审稿与修改；**通过后交用户确认完整口播文本**，确认后才出镜头表并制作（≤15s 轻量模式可合并；合并点以各 workflow 声明为准）；有旁白时按字数预算估秒（`references/audio-subtitles.md`）。
-2. **镜头表**：文本确认后出 `page` / `at` / `duration`（预算）/ 画面 / starting state / core-cut，转 TODO 清单。
-3. 仓库根执行 `openfilm open output/<film-name>` 建片（Studio 很快在场，用户在浏览器里实时看变化、可随时手动编辑）
-4. **有旁白：先出全部 VO，再写页面**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 得词级时间 → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
+2. **镜头表**：文本确认后按 `templates/shotlist.md` 出 `page` / `at` / `duration`（预算）/ 首帧 / 画面事件 / 末帧交接 / core-cut，转 TODO 清单。
+3. 仓库根执行 `openfilm open output/<film-name>` 建片（Studio 很快在场，用户在浏览器里实时看变化、可随时手动编辑）；按上述条件建立工程根 `task.md` 与项目 `AGENTS.md`，及时记录阶段状态，人工确认后才标为「已确认」
+4. **有旁白：先出全部 VO，再写页面**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
 5. **写页面 Pre-flight（缺一步不得动手）**：读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）→ 按安全区留空（数值以 references 为准）→ **有字幕时**先应用字幕基线（`references/audio-subtitles.md`；无字幕片跳过、不碰 `.film/subtitles.json`）→ 按 cue 表写页面 + 编排 film.html（`frame(0)` 即 starting state；一镜一页、同 section 顺序 `at`；viewport 匹配画幅）→ 第一版写完跑 `probe-safe-area.mjs` 量化边界
 6. 在影片目录内 `openfilm look` 校验（确定性 + 报错 + 响度；不校验字幕层），修 → look → 修，直到干净
 7. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
@@ -191,7 +193,7 @@ window.film = {
 
 ## 输入输出
 
-- 影片工程（目录）→ 仓库根 `output/<film-name>/`（gitignored）；`open` 相对路径按 cwd 解析，从仓库根传 `output/<film-name>`，或 `cd output` 后 `open <film-name>`；定稿的脚本与镜头表放工程内 `preproduction/`（闸门中间稿先落 `input/`，见 `references/preproduction.md`）
+- 影片工程（目录）→ 仓库根 `output/<film-name>/`（gitignored）；`open` 相对路径按 cwd 解析，建片从仓库根传 `output/<film-name>`；定稿的脚本与镜头表放工程内 `preproduction/`（闸门中间稿先落 `input/`，见 `references/preproduction.md`）
 - 用户素材 → 仓库根 `input/`：图片 / logo（PNG·SVG）/ 视频（mp4·mov）/ 音频（mp3·wav）/ 文案·数据 / 字体（.ttf/.woff2）。**只把影片用到的拷贝进 `output/<片名>/assets/`**（Studio 媒体池可见、可编辑），其余不动；语义化英文命名；不重编码（裁只改 `#t=`、快慢只改 `speed`）
 - 示例片（可直接当起点）：`openfilm open https://github.com/openfilm/examples/tree/main/one-prompt`
 
@@ -200,7 +202,7 @@ window.film = {
 - 需要飞书文档读取 → **use feishu-agent**（先读其 AGENTS.md）；**参数细节以 CLI 自带文档为准**（`lark-cli skills read lark-doc/references/lark-doc-fetch.md`，随版本更新；快捷命令可能过时）
 - **飞书取数直出 Markdown**：`lark-cli docs +fetch --api-version v2 --doc "<url>" --doc-format markdown`（原始 JSON 原样落盘，`jq -r '.data.document.content'` 抽正文）；**禁止自制格式转换**——手写正则 HTML→Markdown 会静默丢内容（已实测教训）
 - 网页抓取 → firecrawl-agent / browser-agent（读其 AGENTS.md）
-- 影片工程本体就是状态：同机 `open` 即恢复（Studio 自带版本历史）；**不引入跨机持久化**（素材在本地，无此场景）
+- 影片工程本体就是状态：同机 `open` 可恢复工程（Studio 自带版本历史）；跨机需带走完整工程目录、素材和任务记录，并在新机器配置兼容的 OpenFilm 环境。文件不会自动迁移，旧聊天会话也不能假设同步；按项目 `AGENTS.md`、`task.md`（存在时）和实际文件核对后接续。
 
 ## Workflow 索引
 

@@ -56,9 +56,9 @@
 
 **顺序固定：出镜头表 → 建工程 → 产出全部 VO → 写页面**（有旁白的片子若先写页面再补 VO，页内时刻表会全量重算）。镜头表从确认过的 `script.md` 派生，不重新改口播。
 
-1. **出镜头表**：`page` / `at` / `duration`（预算值，有旁白时最终以 VO 实际时长回填，见 `references/audio-subtitles.md`）/ 画面/构图 / 动效意图 / VO / 屏幕字 / 声音 / starting state / core-cut；转 TODO 清单。
-2. `openfilm open output/<film-name>` 建片（Studio 很快在场）；将已通过的 `input/<slug>-script-review.md` 归档为工程内 `preproduction/script-review.md`，与用户确认版 `script.md` 对应。
-3. **有旁白：先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → `get asr` 词级时间 → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
+1. **出镜头表**：按 `templates/shotlist.md` 从确认稿写 `page` / `at` / `duration`（预算值，有旁白时最终以 VO 实际时长回填）/ 首帧 / 画面事件及触发词 / 末帧交接 / VO / 屏幕字 / 声音 / 素材与证据 / core-cut；转 TODO 清单记录镜头执行明细，有 `task.md` 时把阶段结论与证据路径回写其中。
+2. **从工作台根**运行 `openfilm open output/<film-name>` 建片（不能从将被清理的 `tmp/` 启动 Studio）；将已通过的 `input/<slug>-script-review.md` 归档为工程内 `preproduction/script-review.md`，与用户确认版 `script.md` 对应。多阶段或跨会话工程按 `templates/task.md` 建工程根 `task.md`；只有本片有特殊顺序/确认点或需跨电脑独立接续时，才按 `templates/project-AGENTS.md` 建项目 `AGENTS.md`，并确保同目录已有 `task.md`。≤15s 单信息轻量片不强制。
+3. **有旁白：先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
 4. **写页面 Pre-flight（缺一步不得动手）**：
    - 读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）
    - **有字幕时**先应用字幕基线（见 `references/audio-subtitles.md`；无字幕片跳过，不碰 `.film/subtitles.json`）
@@ -66,7 +66,7 @@
 5. 第一版写完跑 `node openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict output/<film-name>` 量化边界（通用探针，自动读 viewport）；越界先修再继续，改版后再跑
 6. 影片目录内 `look` 循环校验，修到干净（同步勾 TODO）
 7. **第一版完成 → 展示接触表并等用户反馈**（"第一版完成，请确认（OK 继续 / 指出要改的）"），按反馈迭代，不自认为完成
-8. Studio 人机共编（保留 `overrides` 与 `locked` 轨道）
+8. Studio 人机共编（保留 `overrides` 与 `locked` 轨道）；有 `task.md` 时将阶段产出和检查即时记入其中，人工确认后才标「已确认」并推进下一阶段；新会话按项目 `AGENTS.md`（若有）→ `task.md`（若有）→ 生效文件接续
 9. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
 10. **默认不导出**：交付 = Studio 预览 + 交付说明；仅用户当次明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
 

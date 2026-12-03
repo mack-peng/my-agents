@@ -29,12 +29,13 @@
 - **不猜事实**：数字/引用只来自 brief / 调用方材料；缺来源标缺口
 - **输出契约**：
   - `cover-brief.md`（存档）
+  - `still.html`（可编辑画布；若使用其他文件名，在交付摘要写明）
   - `xhs-cover-<W>x<H>.png / .jpg`
   - `feed-1x1.png` / `feed-1x1-320.png`
   - `recipe.md`（含 `## Status` + `## Handoff`）
   - `<out>.cover-qa.json`（由 `shoot --cover-qa` 产出，如 `xhs-cover-1440x1920.cover-qa.json`）
   - 可选 `note-copy.md`
-- 调用方是 openfilm → 定稿 PNG 拷到影片根 `cover-3x4.png`
+- 调用方是 openfilm → 定稿 HTML 与 PNG 分别拷到影片根 `cover-3x4.html`、`cover-3x4.png`；分别用 `cmp` 或哈希核对。HTML 若引用相对素材，检查影片工程中的路径，并从影片根重渲染验证。
 - **非小红书平台**：命名按 `{用途}-{平台}-{W}x{H}.png`（如 `miniapp-cover-1280x1024.png`、`wechat-cover-900x383.jpg`）；`feed-1x1` 预览仅小红书需要，其他平台跳过并在交付摘要中说明
 - **路径约定**：所有命令在工作台根执行，输出 `output/<slug>/`；若 cwd 是 `image-agent/`，路径为 `../output/<slug>/`，不要写成 `image-agent/output/`
 

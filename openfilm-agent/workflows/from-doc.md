@@ -61,18 +61,18 @@
 - **口播和画面编排**：读 [`editorial-cue-sheet`](../.agents/skills/editorial-cue-sheet/SKILL.md)，用「旁白原句、画面证据、屏幕短字、触发词」检查各拍，明确上一段怎样引出下一段；画面证据先写在段落备注里，不进正式分镜。
 - **claims not sections**：脚本与口播按"源材料证明了什么"组织，不按文档章节搬（`technical-video-script` 的转置原则）
 - **口播稿生成 TTS 前完成口语自检**（整稿念一遍、读音改写表套用——见 `references/audio-subtitles.md`「口播稿自检」「读音改写表」）：重录是全链返工，别把书面语带进录音棚
-- **内部独立审稿**：writer 自检后，把完整口播与 brief 交给未参与初稿的 reviewer；先只读稿子做“一遍听懂”冷读，再核事实与画面证据，按 `references/script-review.md` 与 `templates/script-review.md` 留下具体句级问题。主线、承接、普通人可懂、周刊贴题、句子必要性、口语、首尾兑现或可拍证据任一未过，重写并复审**整稿**。用户提供完整脚本也先审，不将其视为自动通过。
+- **内部独立审稿**：writer 自检后，把完整口播与 brief 交给未参与初稿的 reviewer；先只读稿子做“一遍听懂”冷读，再核事实与画面证据，按 `references/script-review.md` 与 `templates/script-review.md` 留下具体句级问题。主线、承接、目标受众能否听懂、片型贴题、句子必要性、口语、首尾兑现或可拍证据任一未过，重写并复审**整稿**；周刊另查本期消息与时效。用户提供完整脚本也先审，不将其视为自动通过。
 - **确认话术**：内部审稿通过后，展示**完整口播文本**并问「脚本文本完成，请确认内容（回复 OK 继续 / 指出要改的）」。用户修改实质句子则先复审；确认后才进入 Step 4，镜头表、页面、VTT 从确认稿派生。
 
 ## Step 4 镜头表 + 制作（文本确认后）
 
 按 AGENTS.md「标准工作流 · 做片」（顺序固定：镜头表 → 建片 → VO → 页面）：
 
-1. **出镜头表**：从 `script.md` 派生 `page` / `at` / `duration`（预算）/ 画面 / starting state / core-cut；转 TODO。
-2. `openfilm open output/<film-name>` 建片；把已确认的完整 `script.md` 与新片阶段的 `input/<slug>-script-review.md` 归档到工程 `preproduction/`，审稿记录保留对应 PASS 版本
-3. **有旁白先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量时长 → `get asr` → 建各镜 cue 表（in/out + 页内时刻）→ 回填 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
+1. **出镜头表**：从 `script.md` 按 `templates/shotlist.md` 派生 `page` / `at` / `duration`（预算）/ 首帧 / 画面事件及触发词 / 末帧交接 / 素材证据 / core-cut；转 TODO。
+2. 从工作台根运行 `openfilm open output/<film-name>` 建片；把已确认的完整 `script.md` 与新片阶段的 `input/<slug>-script-review.md` 归档到工程 `preproduction/`，审稿记录保留对应 PASS 版本。多阶段或跨会话工程按 `templates/task.md` 建工程根 `task.md`，记生效脚本、已确认的选取与下一步；有特殊顺序/确认点或需跨电脑独立接续时，再按 `templates/project-AGENTS.md` 建项目 `AGENTS.md`，并确保同目录已有 `task.md`。≤15s 单信息轻量片不强制。
+3. **有旁白先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量时长 → 无词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
 4. **写页面 Pre-flight**（读 `references/visual-qa.md`；有字幕先应用基线）→ 按 cue 表逐拍写页面（`frame(0)` 即 starting state）→ 编译词级字幕和出字时间 → `probe-safe-area.mjs` 量边界
-5. `look` 循环 → Studio 人机共编 → 按 `workflows/delivery-check.md` 验收交付
+5. `look` 循环 → Studio 人机共编 → 有 `task.md` 时即时记录进度与检查结果，人工确认后才标「已确认」并推进 → 按 `workflows/delivery-check.md` 验收交付
 
 **默认不导出**（用户在 Studio 操作；有旁白/字幕成片走 Studio 烧录导出，`render` 不含字幕）。
 

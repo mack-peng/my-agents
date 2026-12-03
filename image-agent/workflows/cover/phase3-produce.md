@@ -61,19 +61,19 @@ OK / 改 X？
 
 ### 闸门 4 · 交付
 
-- 最终 PNG + JPG（按平台命名，`xhs-cover-<W>x<H>.png`）
+- 最终可编辑 HTML + PNG + JPG（按平台命名，`xhs-cover-<W>x<H>.png`）
 - `recipe.md`：含 `## Status` + `## Handoff` + 评审完整表
 - `cover-qa.json`（`shoot --cover-qa` 产出）
-- 可选发布文案：标题（≤20 字）、5 个要点、5–6 标签
+- 可选发布文案：标题（≤20 字）、简短正文、少量相关标签；按调用方要求调整
 - **署名**：Unsplash / AI 图片放正文末尾，不占封面小字
 - 多版本放 `archive/`；不覆盖用户输入
-- **双落点**：调用方是 openfilm 时，定稿 PNG 拷到影片根 `cover-3x4.png`
+- **双落点**：调用方是 openfilm 时，定稿 HTML 与 PNG 分别拷到影片根 `cover-3x4.html`、`cover-3x4.png`，分别核对内容一致；HTML 引用相对素材时，还要核对路径并从影片根重渲染。
 
 ### 闸门 4 消息形状
 
 ```
 交付
-- PNG / JPG / feed-1x1 / recipe / cover-qa.json / note-copy
+- HTML / PNG / JPG / feed-1x1 / recipe / cover-qa.json / note-copy（可选）
 - 署名：Photo by <name> on Unsplash
 - 复用：改 <file> 的 <字段>
 ```
