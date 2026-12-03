@@ -3,7 +3,7 @@
 `@orangemust/gitee-cli` is a CLI tool for managing Gitee (码云) repos, issues, PRs, releases, and orgs.
 Run via `gitee-cli` (global install) or `npx @orangemust/gitee-cli`.
 
-Inline comments and `pr reply` require gitee-cli >= 0.2.0 (`gitee-cli --version`).
+Inline comments and `pr reply` require gitee-cli >= 0.2.0; native `pr resolve` / `pr unresolve` and the `--resolved` / `--unresolved` filters require >= 0.3.0 (`gitee-cli --version`).
 
 ## Authentication
 
@@ -146,10 +146,20 @@ gitee-cli pr reply <number> <comment-id> --body "..." --json # {comment, mode: t
 gitee-cli pr comments <number>                  # List all comments
 gitee-cli pr comments <number> --type diff      # Only inline/diff comments
 gitee-cli pr comments <number> --type pr        # Only regular PR comments
+gitee-cli pr comments <number> --unresolved     # Only unresolved inline comments
+gitee-cli pr comments <number> --resolved       # Only resolved inline comments
 gitee-cli pr comments <number> --repo <owner/repo> # Explicit repo
 gitee-cli pr comments <number> --page <n>       # Pagination
 gitee-cli pr comments <number> --per-page <n>   # Results per page
 gitee-cli pr comments <number> --json           # JSON output
+
+gitee-cli pr resolve <comment-id>               # Mark an inline comment resolved
+gitee-cli pr resolve <comment-id> --repo <owner/repo> # Explicit repo
+gitee-cli pr resolve <comment-id> --json        # JSON output
+
+gitee-cli pr unresolve <comment-id>             # Mark an inline comment unresolved
+gitee-cli pr unresolve <comment-id> --repo <owner/repo> # Explicit repo
+gitee-cli pr unresolve <comment-id> --json      # JSON output
 
 gitee-cli pr files <number>                     # List changed files (+additions -deletions, colored)
 gitee-cli pr files <number> --repo <owner/repo> # Explicit repo
@@ -166,6 +176,8 @@ gitee-cli pr review <number> --repo <owner/repo> --action ... # Explicit repo
 gitee-cli pr review <number> --json             # JSON output
 
 gitee-cli pr review-comments <number>            # List review comments
+gitee-cli pr review-comments <number> --unresolved # Only unresolved inline comments
+gitee-cli pr review-comments <number> --resolved # Only resolved inline comments
 gitee-cli pr review-comments <number> --repo <owner/repo> # Explicit repo
 gitee-cli pr review-comments <number> --page <n> # Pagination
 gitee-cli pr review-comments <number> --per-page <n> # Results per page
@@ -183,7 +195,8 @@ gitee-cli pr review-comments <number> --json     # JSON output
   - Parent is a regular PR comment → post a regular PR comment, quoting the parent and mentioning its author.
 - `--threaded` is experimental. Gitee OpenAPI v5 ignores `in_reply_to_id`; the CLI attempts to delete the temporary top-level comment and falls back to a flat reply. **Do not use `--threaded` by default.**
 - `pr review-comments <number>` is now equivalent to `pr comments <number> --type diff`.
-- Gitee's official API does not support resolving comments. Use the Gitee web UI or browser-agent when resolution is required.
+- Gitee API v5 supports resolving inline comments: `pr resolve <comment-id>` / `pr unresolve <comment-id>` (or raw `PUT /pulls/comments/{id}/resolve|unresolve`). The `resolved` field is `null` for regular PR comments.
+- Use `pr comments <number> --unresolved` to list outstanding inline comments, and `--resolved` to list resolved ones.
 - `--line` fails on binary files, oversized diffs, or files without a patch. Use `--position` or a regular PR comment instead.
 
 ## Release
@@ -231,6 +244,8 @@ gitee-cli api GET /repos/owner/repo
 gitee-cli api POST /user/repos --field name=myrepo --field private=true
 gitee-cli api GET /repos/owner/repo/issues --query state=open
 gitee-cli api GET /repos/owner/repo/issues --paginate
+gitee-cli api PUT /repos/owner/repo/pulls/comments/<id>/resolve
+gitee-cli api PUT /repos/owner/repo/pulls/comments/<id>/unresolve
 gitee-cli api GET /emojis --no-auth
 ```
 
@@ -245,6 +260,11 @@ gitee-cli pr list --json | jq '.[] | select(.state == "open") | .title'
 # Reply to the first inline comment
 id=$(gitee-cli pr comments 123 --type diff --json | jq -r '.[0].id')
 gitee-cli pr reply 123 "$id" --body "已修复"
+
+# Resolve every unresolved inline comment on PR 123
+for id in $(gitee-cli pr comments 123 --unresolved --json | jq -r '.[].id'); do
+  gitee-cli pr resolve "$id"
+done
 
 # One-liner install + configure
 npm install -g @orangemust/gitee-cli && echo "token" | gitee-cli auth login --with-token && gitee-cli auth status
