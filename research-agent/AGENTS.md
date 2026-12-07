@@ -30,6 +30,8 @@ grep -q '^USE_FIRECRAWL=' research-agent/.env 2>/dev/null && echo "USE_FIRECRAWL
 grep -q '^USE_FEISHU=true' research-agent/.env 2>/dev/null && echo "USE_FEISHU: on (飞书分支)" || echo "USE_FEISHU: off (本地分支)"
 # 执行方依赖（USE_FIRECRAWL=true → firecrawl-cli；false → browser-agent）
 which firecrawl >/dev/null 2>&1 && echo "firecrawl-cli: present" || echo "firecrawl-cli: missing"
+# Google News 补充（可选，新闻类查询；Firecrawl 模式下使用）
+node -v >/dev/null 2>&1 && [ -f firecrawl-agent/scripts/google-news.mjs ] && echo "google-news: present" || echo "google-news: missing"
 # firecrawl-agent 运行模式（USE_SELF_HOST=true → 自托管；false → 云端；仅输出模式与地址，不回显敏感值）
 rg '^USE_SELF_HOST=' firecrawl-agent/.env 2>/dev/null && rg '^FIRECRAWL_SELF_HOST_URL=' firecrawl-agent/.env 2>/dev/null || echo "firecrawl-agent/.env: missing"
 # 飞书模式依赖（USE_FEISHU=true 时需要）
@@ -116,12 +118,26 @@ research-agent 能为你做什么
 | 执行方 | 用途 | 角色 |
 |------|------|------|
 | firecrawl-agent | Firecrawl 模式：搜索 + 抓取全文一步完成 | 执行层 |
+| firecrawl-agent / google-news.mjs | Google News RSS：新闻/时效类查询的 Google 来源补充 | 执行层（补充搜索） |
 | browser-agent | 浏览器模式：打开 Google、执行搜索、获取结果列表、兜底抓取 | 执行层 |
 | aliyun-agent | 封面/插图生图（`bl image generate`，需用户确认后才生成） | 执行层（配图） |
 | feishu-agent | 飞书分支：知识库内新建文档、写入报告全文、插入配图 | 执行层（发布） |
 | doc-agent | 本地分支：用 officecli 生成带图 Word（`.docx`） | 执行层（发布） |
 | LLM (决策, 0.3) | 审查已有发现、识别知识缺口、决定下一步搜索 | 搜索决策层 |
 | LLM (报告, 0.7) | 汇总发现、综合生成结构化调研报告 | 报告生成层 |
+
+### Google News 补充（Firecrawl 模式）
+
+Firecrawl 搜索当前走 Bing/360（Google 网页抓取会被反爬）。新闻/时效类查询在 Firecrawl 结果之外，追加 Google News RSS：
+
+```bash
+node firecrawl-agent/scripts/google-news.mjs "<关键词>" --days 7 --limit 5 --json -o "$TMP_DIR/<slug>/gnews.json"
+jq -r '.googleNews[] | "\(.title) | \(.source) | \(.publishedAt) | \(.url)"' "$TMP_DIR/<slug>/gnews.json"
+```
+
+- 仅在新闻/时效类查询使用：最新 / 动态 / 发布 / 新闻 / 今日 / 本周 / 本月 / 2026年X月 / 融资 / 收购 / latest / news 等
+- Google News 的 `url` 是 Google 跳转链接；正文用 `firecrawl search "<title> <source>"` 或 webfetch 尝试，抓不到就以 title/snippet + Google News URL 引用
+- 该脚本在 research-agent 执行机上运行；从无 Google 的客户端 SSH 到 Mac 使用时，命令实际在 Mac 上执行，因此可用
 
 ## 报告格式
 
