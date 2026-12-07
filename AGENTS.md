@@ -16,8 +16,8 @@ No build, test, or lint at the root level.
 ## Agents that differ from the wrapper pattern
 
 - **`design-agent/`**, **`code-agent/`**, **`code-design-agent/`** — OpenCode-native agents with no external CLI dependency。code-design-agent 产出的 Code Design 文档与 design-agent 的 spec 均落工作台根 `output/`。
-- **`develop-agent/`** — 六阶段需求开发协调器。委托 design-agent / code-design-agent / code-agent / ci-lite（`~/ci-lite` 构建部署工作区）/ gitee-agent / feishu-agent 串行执行，每阶段需人工 sign-off。支持飞书持久化（`USE_FEISHU=true`）或 Session 模式，通过 `.env` 配置。`.env` gitignored。
-- **`deploy-agent/`** — 构建/部署入口（Dagger 栈已退役）。不直接执行构建，统一走 ci-lite（`~/ci-lite`：读其 `AGENTS.md` 后执行 `scripts/`）；文档含 morph-cli → ci-lite 命令映射。
+- **`develop-agent/`** — 六阶段需求开发协调器。委托 design-agent / code-design-agent / code-agent / gitee-agent / feishu-agent 串行执行，每阶段需人工 sign-off；仅项目受 ci-lite 支持、存在测试环境且用户确认使用时，才在验证阶段调用 ci-lite（`~/ci-lite` 构建部署工作区）。支持飞书持久化（`USE_FEISHU=true`）或 Session 模式，通过 `.env` 配置。`.env` gitignored。
+- **`deploy-agent/`** — 构建/部署入口（Dagger 栈已退役）。仅处理其 `AGENTS.md` 所列支持项目的明确构建/部署任务；确认适用后才通过 ci-lite（`~/ci-lite`）执行，文档含 morph-cli → ci-lite 命令映射。
 - **`strk-agent/`** — skill-based STRK development workflow entrypoint. Coordinates `strk-sync-specs`, `strk-review-spec`, `strk-code-design`, `strk-write-code`, and `strk-review-code` skills. Stores repo paths in `strk-agent/.env` (gitignored).
 - **`feishu-agent/`** — has 6 sub-skills in `feishu-agent/.agents/skills/` (lark-doc, lark-drive, lark-markdown, lark-shared, lark-sheets, lark-wiki). 全局不再安装任何 `lark-*`：大多数飞书操作直接从 `feishu-agent/AGENTS.md` 的快捷命令抄写执行，仅在复杂操作（XML block、公式、权限管理等）时才读取 agent 自带的 skill 文件。
 - **`doc-agent/`** — has a top-level `SKILL.md` for `officecli`. Sub-skills loaded dynamically via `officecli load_skill <name>`.
@@ -95,6 +95,7 @@ No build, test, or lint at the root level.
 ## Agent interaction patterns
 
 - When user says "use X-agent", read X-agent's AGENTS.md first — each agent defines its own workflow, CLI tools, and conventions.
+- **外部工作区准入**：根目录或其他 agent 文档提到某工具/工作区，不等于当前任务获准使用。访问其他工作区（包括读取其 `AGENTS.md`）前，必须同时确认：当前任务确需该能力、当前 agent 的工作流允许、目标项目在其明确支持范围内、用户已指定或确认该路径。任一条件不确定时留在当前工单/项目的证据范围内，询问用户；不得仅凭 QA、预发布、部署或数据库覆盖等字样联想到并访问 ci-lite。
 - **dify-builder-agent** (`dify-dsl-cli`) — manipulates Dify DSL YAML files. Used for editing nodes, edges, prompts, etc. within a DSL.
 - **dify-agent** (`dify-cli`) — runtime Dify API operations (chat send, knowledge list, file upload). Separate CLI, separate agent from dify-builder-agent.
 - **design-agent** — produces `output/{内容}.review.md` (findings / evidence / priority) and `output/{内容}.spec.md` (confirmed requirements) in工作台根 `output/`. Spec format uses `## Context & Assumptions`, `## Problem`, `## Solution`, `## Sign-off` with table-driven requirements. Do not output implementation specs as YAML — use the design-agent `.spec.md` format instead.
