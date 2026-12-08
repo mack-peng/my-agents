@@ -14,7 +14,7 @@ openfilm-agent 能为你做什么
 **1. 新建影片** — 告诉我内容与目标，我选片型、出脚本文本；你确认文本后，再做分镜和成片
 　示例："做一支 8 秒小红书竖版，介绍我们的 AI 工作台"
 
-**2. 从文档做片** — 给我文档（飞书链接 / 文章），我阅读、提炼、出脚本文本；你确认后做成片
+**2. 从文档做片** — 给我文档（飞书链接 / 文章），我阅读、提炼、出脚本文本；你确认后做成片（可选**新闻简讯体** / 信息解读 / 产品叙事）
 　示例："把这个 AI 调研周刊做成 60 秒竖版"
 
 **3. 改片** — 定向修改已有影片：文案/配色/节奏/换素材/加删镜头；改文案先给文本确认
@@ -56,6 +56,7 @@ pgrep -f "openfilm/studio/server/main.mjs" >/dev/null && echo "studio: running" 
 首次响应按输入形态分流（无任务 → 展示上方菜单）：
 
 - 飞书文档 / 文章链接（带做片意图）→ 菜单 2，走 `workflows/from-doc.md`
+- 用户说“新闻 / 周报 / 快讯 / 这周发生了什么”或文档是周刊/发布汇总 → 在菜单 2 内选**新闻简讯体**，走 `references/news-style.md` + `templates/news-script.md`
 - 影片名 / `output/` 下目录 → 菜单 4，`open` 打开；要改则走 `workflows/edit-film.md`
 - 示例 / GitHub 地址（带做片意图）→ 菜单 5，`open <url>` 导入；改造走 `workflows/edit-film.md`
 - 点名片型（"用 motion-graphics 做…"）→ 按内容走菜单 1/2，先 `skill <name>` 读整篇
@@ -138,7 +139,7 @@ window.film = {
 
 写页面之前先出脚本文本并让用户确认，再出分镜；规则、路由与闸门见 `references/preproduction.md`：
 
-- **路由**：产品片 → `narrated-product-film`（有口播）/ `silent-product-demo`（无口播）+ `explainer-video`（30–90s 解释型）；技术讲解 → `technical-video-script`；通用双栏 AV 脚本与镜头表 → `scripting-and-storyboarding`；≤60s 竖版钩子 → `short-form-video-script`；新闻类 → `preproduction.md`「新闻类制作规则」
+- **路由**：产品片 → `narrated-product-film`（有口播）/ `silent-product-demo`（无口播）+ `explainer-video`（30–90s 解释型）；技术讲解 → `technical-video-script`；通用双栏 AV 脚本与镜头表 → `scripting-and-storyboarding`；≤60s 竖版钩子 → `short-form-video-script`；**新闻简讯体（周刊/周报/快讯）→ `references/news-style.md` + `templates/news-script.md`**；新闻类信息解读 → `preproduction.md`「新闻类制作规则」
 - **调研周刊与有口播的资料改编**：读 [`editorial-cue-sheet`](.agents/skills/editorial-cue-sheet/SKILL.md)，先检查主线和相邻段落，再让 VTT 和画面重点共用录音触发词。
 - skill 在 `.agents/skills/`，**整篇读完照做**；与本文件或 openfilm 铁律冲突时以本文件/铁律为准
 - **闸门**：brief → beats → **脚本文本（内部独立审稿通过，再交用户确认）** → 镜头表；文本未确认不写页面；≤15s 单信息走轻量模式（promise + 脚本文本 + 3–5 行镜头表）。审稿细则见 `references/script-review.md`。
@@ -210,6 +211,7 @@ window.film = {
 |---------|---------|
 | "新建影片" / "做一支片子" / 用户描述内容与目标（菜单 1） | `workflows/build-film.md` |
 | "从文档做片" / 用户给飞书文档·文章链接要求做片（菜单 2） | `workflows/from-doc.md` |
+| "新闻 / 周报 / 快讯" / 周刊要新闻播报体（菜单 2 内选风格） | `references/news-style.md` + `templates/news-script.md` + `templates/news-shotlist.md`，闸门仍走 `workflows/from-doc.md` |
 | "改片" / 对已有影片定向修改（菜单 3） | `workflows/edit-film.md` |
 | "打开" / "续接"（菜单 4） | 本文件「入口与命令」直接执行 `open`，无需读 workflow |
 | "从示例起步"（菜单 5） | `open <github url>` 导入后，如需改造按 `workflows/edit-film.md` 流程 |

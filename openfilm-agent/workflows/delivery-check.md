@@ -11,6 +11,7 @@
 ## 检查清单（逐项过，不凭印象）
 
 1. **Story QA**：对照镜头表逐拍过（`references/preproduction.md`「Story QA」）
+   - **新闻简讯体**另查：导语有刊名期次 + 5W；8 条动态每条以厂商/模型为主语、一事一报；无第二人称/评论腔/“本周无发布”行；默认无片内来源行（来源在 `publish.md`/交付说明）
    - 有口播片检查 `preproduction/script-review.md` 最新一轮为 **PASS**，所记脚本版本与用户确认的 `preproduction/script.md` 一致；口播和字幕显示稿与该版本一致。文本后来改变时，回到审稿与确认，再重录并重建时间。
    - 口播新闻和技术讲解再检查 [`editorial-cue-sheet`](../.agents/skills/editorial-cue-sheet/SKILL.md) 的段落衔接与首尾承诺。静音看画面能说清主题，开声时每个关键数字或动作有对应触发词。
 2. **手机可读**：缩到 390px 宽看一遍（字够大、不贴边、一屏一信息）

@@ -27,7 +27,7 @@
 ### 2. 终稿落盘
 
 - 写入工作台根 `output/{YYYYMMDD}-{slug}.md`（目录不存在先创建）
-- 格式见 `templates/deliverable.md`：标题候选 / 封面文案 / 配图建议 / 长文正文 / 描述 / 标签 + @ / 发布备注
+- 格式见 `templates/deliverable.md`：标题候选 / 封面文案 / 配图建议 / 长文正文 / 描述 / 标签 + @ / 发布备注；**体裁=新闻稿**时用 `templates/news-article.md`（正文消息体，标题/描述/标签仍按小红书）
 
 ### 3. 飞书归档（仅飞书模式）
 
