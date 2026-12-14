@@ -155,6 +155,27 @@ firecrawl search "documentation" --scrape --scrape-formats markdown   # 搜索�
 firecrawl search "<关键词>" --limit 3 --scrape --scrape-formats markdown --json
 ```
 
+### Google News RSS（Google 新闻补充搜索）✅
+
+SearXNG 的 Google 引擎会被 Google 反爬（CAPTCHA / access denied），当前网页搜索走 Bing + 360search。需要 **Google 新闻来源**时用这个零依赖脚本（Node，无需 API key）：
+
+```bash
+# 默认中文（zh-CN / CN），最近 7 天，10 条
+node firecrawl-agent/scripts/google-news.mjs "AI 大模型" --days 7 --limit 10
+
+# 英文/美国
+node firecrawl-agent/scripts/google-news.mjs "OpenAI" --lang en-US --region US --limit 10
+
+# JSON，并同时合并 firecrawl 网页搜索结果（默认 API http://127.0.0.1:8910）
+node firecrawl-agent/scripts/google-news.mjs "AI Agent" --limit 8 --web --json -o tmp/gnews.json
+
+# 其他参数：--ceid <id>  --api-url <url>  --timeout <ms>  -o <path>
+```
+
+- 输出字段：`title / url / description / publishedAt / source / sourceUrl`；带 `--web` 时另含 `web[]`（firecrawl search 结果）
+- Google News 的 `url` 是 Google 跳转链接（`news.google.com/rss/articles/...`）；需要原文可再 scrape 或使用 `sourceUrl`
+- 这是 **Google News**，不是 Google 网页搜索；通用网页搜索仍用 `firecrawl search`（当前 Bing/360）
+
 ### Map（站点 URL 发现）✅
 
 ```bash

@@ -63,6 +63,7 @@
 |------|------|
 | GitHub PR | 委托 github-agent：行级用 `gh api -X POST repos/:owner/:repo/pulls/:n/comments`（`commit_id` / `path` / `line` / `side`）；失败再降级 `gh pr comment` |
 | GitLab MR | 委托 gitlab-agent：行级用 `POST /projects/:id/merge_requests/:iid/discussions`（`position` 见上）；失败再降级 `glab mr note` |
+| Gitee PR | 委托 gitee-agent：行级用 `gitee-cli pr comment <n> --path <file> --line <new-line>`；resolve 用 `gitee-cli pr resolve <comment-id>`（旧版本用 raw API `gitee-cli api PUT /repos/<owner>/<repo>/pulls/comments/<comment-id>/resolve`） |
 
 ---
 
@@ -102,7 +103,15 @@
 glab api --method PUT "projects/<url-encoded-path>/merge_requests/<iid>/discussions/<discussion_id>?resolved=true"
 ```
 
-发布后复核 `resolved: true`（`GET .../discussions`）。GitHub PR 对应 GraphQL `resolveReviewThread`（thread id 从 `reviewThreads` 取）；当前工作台主要使用 GitLab，GitHub resolve 失败按下方失败处理记录。
+**关闭命令（Gitee）**：
+
+```bash
+gitee-cli pr resolve <comment-id>
+# 旧版本 CLI 兜底：
+gitee-cli api PUT /repos/<owner>/<repo>/pulls/comments/<comment-id>/resolve --json
+```
+
+发布后复核 `resolved: true`（GitLab `GET .../discussions`；Gitee `GET /repos/<owner>/<repo>/pulls/<number>/comments --query resolved=true --query per_page=100 --json`）。GitHub PR 对应 GraphQL `resolveReviewThread`（thread id 从 `reviewThreads` 取）；Gitee API v5 支持 resolve/unresolve（CLI 提供 `pr resolve` / `pr unresolve`，旧版本用 raw `api`）。resolve 失败按下方失败处理记录。
 
 **失败处理**：403 / outdated / discussion 已删除 → 在 `review.md`「发布计划」记录未关闭的 discussion id 与原因，不假装已关闭；必要时用普通 note 说明。若行已失效但仍需回复，按 summary 降级规则处理。
 

@@ -197,6 +197,13 @@ gitee-cli pr review-comments <number> --json     # JSON output
 - `pr review-comments <number>` is now equivalent to `pr comments <number> --type diff`.
 - Gitee API v5 supports resolving inline comments: `pr resolve <comment-id>` / `pr unresolve <comment-id>` (or raw `PUT /pulls/comments/{id}/resolve|unresolve`). The `resolved` field is `null` for regular PR comments.
 - Use `pr comments <number> --unresolved` to list outstanding inline comments, and `--resolved` to list resolved ones.
+- 如果 CLI 版本不支持上述子命令，可用 raw API 兜底：
+  ```bash
+  gitee-cli api PUT /repos/<owner>/<repo>/pulls/comments/<comment-id>/resolve --json
+  gitee-cli api PUT /repos/<owner>/<repo>/pulls/comments/<comment-id>/unresolve --json
+  gitee-cli api GET /repos/<owner>/<repo>/pulls/<number>/comments --query resolved=false --query per_page=100 --json
+  gitee-cli api GET /repos/<owner>/<repo>/pulls/<number>/comments --query resolved=true --query per_page=100 --json
+  ```
 - `--line` fails on binary files, oversized diffs, or files without a patch. Use `--position` or a regular PR comment instead.
 
 ## Release

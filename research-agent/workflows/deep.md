@@ -49,6 +49,14 @@ ReAct 模式的深度研究代理：LLM 驱动搜索决策，每轮根据已累�
   jq -r '.data.web[] | "===== TITLE: \(.title)\nURL: \(.url)\n\n\(.markdown // "")"' "$TMP_DIR/<slug>/fc_round1.json" > "$TMP_DIR/<slug>/round1.txt"
   ```
 - **抓取兜底**：若某条结果正文为空（scrape 被反爬拦截或页面加载失败），用 webfetch 抓取该 URL 作为替代；webfetch 也失败则委托 browser-agent goto + snapshot 兜底。
+- **Google News 补充（新闻/时效类主题）**：若本轮关键词含 最新/动态/发布/新闻/今日/本周/本月/2026年X月/融资/收购/latest/news 等，或用户明确要最近动态：
+  ```bash
+  node firecrawl-agent/scripts/google-news.mjs "<本轮关键词>" --days 30 --limit 5 --json -o "$TMP_DIR/<slug>/gnews_round<N>.json"
+  jq -r '.googleNews[] | "===== GNEWS: \(.title)\nSOURCE: \(.source)\nDATE: \(.publishedAt)\nURL: \(.url)\n\(.description)"' "$TMP_DIR/<slug>/gnews_round<N>.json"
+  ```
+  - 追加到 `findings[]`，标注来源为 Google News（snippet 不是全文）；URL 加入 `urls[]`，重复项跳过
+  - 需要正文时用 `firecrawl search "<title> <source>"` 或 webfetch 尝试；抓不到则保留 Google News 链接
+  - Google News 结果不计入“至少抓取 `MAX_RESULTS_PER_QUERY` 篇全文”的额度
 
 **若 `USE_FIRECRAWL=false`（浏览器模式）：**
 委托 browser-agent 执行：read `browser-agent/AGENTS.md`，按其工作流打开 Google、输入关键词、执行搜索并 snapshot 结果列表。
@@ -115,7 +123,7 @@ ReAct 模式的深度研究代理：LLM 驱动搜索决策，每轮根据已累�
 #### 2.3 分支判断
 
 - **需要继续（shouldContinue == true，或 round < DEFAULT_DEPTH 的强制续搜）**：
-  - 用 nextSearchTopic 执行搜索（复用 Step 1.2-1.3 的搜索逻辑，含 Firecrawl/浏览器分支）
+  - 用 nextSearchTopic 执行搜索（复用 Step 1.2-1.3 的搜索逻辑，含 Firecrawl/浏览器分支与 Google News 补充）
   - `topics.push(nextSearchTopic)`
   - 将本轮发现追加到 `findings[]`
   - `round += 1`
@@ -211,6 +219,7 @@ ReAct 模式的深度研究代理：LLM 驱动搜索决策，每轮根据已累�
 - 遇到 reCAPTCHA 反爬虫时，不要自行尝试绕过，等待用户手动完成验证后继续
 - **禁止使用 Google AI Overview 内容**：不引用、不采信搜索结果页中的 "AI Overview" 归纳，只使用实际抓取到的文章原文
 - 搜索结果的 snippet 摘要（非 AI Overview）可作为初步筛选参考，但具体数据和事实必须以 webfetch/browser-agent 抓取的原文为准
+- Google News 只作为新闻/时效类主题的补充发现：其链接是 Google 跳转链接，snippet 不是全文；引用时优先落到抓取到的原文，抓不到才引用 Google News 链接并注明
 - webfetch 无法访问的链接，委托 browser-agent goto + snapshot 兜底抓取
 - 报告生成后必须等待用户审核通过才算完成，不要自动跳过
 - 每轮搜索至少抓取 `MAX_RESULTS_PER_QUERY`（默认 5）篇全文，结果不足 5 条时才允许少抓
