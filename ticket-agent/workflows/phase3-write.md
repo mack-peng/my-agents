@@ -84,7 +84,7 @@
 - **model**：`railsinsight_bobcat_get_model(name)` → 确认 associations、validations、callbacks、concerns、columns；不要漏掉 through / polymorphic 关联（大 model 只摘关键字段）
 - **controller**：`railsinsight_bobcat_get_controller(name)` → 确认 actions、filters、strong params、rescue；继承 filter 需沿父 controller 链核对（如 `Admin::ApplicationController`）
 - **跨模块**：涉及鉴权 / Job / 邮件 / 存储 / API 时，用 `railsinsight_bobcat_get_subgraph` 或 `get_deep_analysis` 补上下文
-- **测试**：需要新增/调整 spec 时，`get_test_conventions` + `get_factory_registry`；需要范例时 `get_well_tested_examples`
+- **测试**：用户明确要求新增或需要适配现有 spec 时，`get_test_conventions` + `get_factory_registry`；需要范例时 `get_well_tested_examples`
 - **刷新**：改完代码后、最终验证前调 `railsinsight_bobcat_index_project`；再复查 `get_review_context`
 
 结果写入修改方案的「影响面」；RailsInsight 为实验性 regex 结果，关键结论用 codegraph / Read 复核。工具手册见 `references/railsinsight-tools.md`。
@@ -103,11 +103,12 @@
   - 不在 Angular.js / Haml 中新增代码，除非修复必须落在现有 legacy 页面内
 - **样式修改考虑响应式**：CSS 改动需兼容移动端
 - **不添加无关改动**：diff 只包含本次修复
+- **测试用例**：默认不新增测试用例；仅当现有测试用例涉及本次变动位置时，做对应适配。用户明确要求新增测试时才新增
 - **复用已有工具/方法**：优先使用项目已有的工具函数
 
-### 4.1 测试契约（行为变更 / 异常处理必做）
+### 4.1 现有测试适配契约（默认不新增测试用例）
 
-测试必须证明行为，不镜像实现：
+默认不新增测试用例；仅当现有测试用例涉及本次变动位置时做对应适配，用户明确要求新增测试时除外。以下要求仅适用于本次涉及的测试用例，须证明行为而非镜像实现：
 
 - **副作用断言**：被处理的后续对象真实写入预期字段 / 发起预期调用（如 `site.update!`、enqueue）。
 - **负向断言**：被跳过的对象没有写入 / 入队。
@@ -135,8 +136,9 @@
 - [ ] 若含异常处理：失败模式表已完成，rescue 边界按失败点划定
 - [ ] 若含异常处理：异常类型已收窄，未用大类兜底，吞掉后果已说明
 - [ ] 若含异常处理：已对齐同级实现的错误处理范式
-- [ ] 测试包含副作用 / 负向 / 异常传播断言，fixture 独立
-- [ ] spec 引用的常量 / gem 在 test 环境可用（核对 Gemfile 分组；环境不加载时注入替身而非直接引用，如 Bugsnag 仅 staging / production / uat 组）
+- [ ] 默认未新增测试文件；若现有测试用例涉及变动位置，已完成适配并验证（用户明确要求新增时除外）
+- [ ] 如涉及测试用例改动：测试包含副作用 / 负向 / 异常传播断言，fixture 独立
+- [ ] 如涉及测试用例改动：spec 引用的常量 / gem 在 test 环境可用（核对 Gemfile 分组；环境不加载时注入替身而非直接引用，如 Bugsnag 仅 staging / production / uat 组）
 - [ ] bobcat 后端改动已用 `railsinsight_bobcat_get_review_context` / `railsinsight_bobcat_get_blast_radius` 核对影响面与受影响测试，改完后已 `railsinsight_bobcat_index_project` 刷新
 - [ ] 已用工作台根 `references/bobcat-mr-final-review-be-template.md` 的 System Robustness 自审（如适用）
 - [ ] lint 不可用时已执行行宽 / 对齐 / `git diff --check` 人工兜底；未执行项未勾选
@@ -166,10 +168,8 @@
 | 失败点 | 异常 | 处理 | 吞掉后果 | 上报 |
 |--------|------|------|----------|------|
 
-### 测试契约
-- 副作用:
-- 负向:
-- 异常传播:
+### 测试用例
+（无测试改动时写「默认未新增测试用例」；有现有测试适配或用户明确要求新增时，列出涉及用例与验证结果）
 ```
 
 ### 7. 等待 Sign-off
