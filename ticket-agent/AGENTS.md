@@ -2,7 +2,7 @@
 
 端到端工单处理 agent。五阶段流程，每阶段需人工 sign-off。
 使用飞书文档作为跨机器状态持久化。
-**本 agent 是协调器，具体操作委托给 zendesk-agent / cssprobe-agent / feishu-agent / gitlab-agent。**
+**本 agent 按阶段协调工作：`use X-agent` 表示先读对应 `AGENTS.md`，再在当前会话执行其 CLI 或交互式流程；不使用 Task 工具或子代理。**
 
 ## 工程原则
 
@@ -11,7 +11,7 @@
 - **外科手术式修改**。只修改与工单根因直接相关的文件和行。**不得自动重构**——AI 自发发现的不整洁只列出，不动手。用户明确要求整理写法时，按工作台根 `references/refactor-admission.md` 执行：先列改动前代码分支清单，再列改动后分支清单并逐条对上，删除分支必须有不可达证明。不夹带格式化变更、无关清理。
 - **重构与修复分离**。重构不强制新开分支，建议新开；在当前任务分支时用独立 `refactor:` commit，禁止与 `fix:` / `feat:` 混提交。
 - **贴合现有风格**。写代码前先学习并模仿目标文件的 import 风格、命名、文件组织、错误处理模式。
-- **Review 评论先分诊**。所有工单的 review 反馈统一按 [Review 评论分诊](references/review-triage.md) 处理。需要代码取证或修复时可交给 code-agent，工单范围确认、评论回复和阶段推进由 ticket-agent 协调。
+- **Review 评论先分诊**。所有工单的 review 反馈统一按 [Review 评论分诊](references/review-triage.md) 处理。需要代码取证或修复时可先读 `code-agent/AGENTS.md`，在当前会话按其规范执行；工单范围确认、评论回复和阶段推进由 ticket-agent 协调。
 - **可验证的结果**。修完后运行 typecheck / lint，可行时手动验证或让用户验证。不能验证时记录确切阻塞原因。
 
 ## 工单工作区边界
@@ -74,9 +74,9 @@
 
 ## Context 隔离
 
-- 本 agent 是协调器，不直接执行深度操作。每个 Phase 委托给对应子 agent，完成后不保留子 agent 的完整上下文。
-- **飞书模式**：跨 Phase 共享状态仅通过飞书文档传递。禁止在协调器上下文中跨 Phase 积累代码片段、diff、日志或子 agent 输出。
-- **Session 模式**：跨 Phase 共享状态通过对话中的 Markdown 摘要传递。每个 Phase 开始前从对话上下文中提取上一 Phase 的结论，禁止在协调器上下文中跨 Phase 积累完整代码片段、diff 或子 agent 输出。
+- 本 agent 在当前会话按对应 agent 文档执行各 Phase；不启动 Task 子代理，完成后仅保留阶段摘要。
+- **飞书模式**：跨 Phase 共享状态仅通过飞书文档传递。禁止跨 Phase 积累完整代码片段、diff、日志或原始工具输出。
+- **Session 模式**：跨 Phase 共享状态通过对话中的 Markdown 摘要传递。每个 Phase 开始前从对话上下文中提取上一 Phase 的结论，禁止跨 Phase 积累完整代码片段、diff 或原始工具输出。
 - 每个 Phase 完成后停止协调器深度分析，等待用户 sign-off。
 
 ## Profile 选择
@@ -220,7 +220,7 @@ Phase 2 步骤 2 判断为 BugSnag 来源工单时，**必须**先读 `workflows
 ### Phase 5: 提交 Component-kit MR（仅 component-kit 变更时）
 
 - 从 Phase 4 的开发分支（`fix-component-kit-*`）向 develop 提交 MR
-- 使用 `glab mr create` 在 `$COMPONENT_KIT_PATH` 目录下创建 MR
+- 使用 `glab mr create` 在 `$COMPONENT_KIT_PATH`（或该仓库的干净 worktree）目录下创建 MR
 - 等待 reviewer 审核通过后 sign-off，进入 Phase 5b
 
 详见 `workflows/phase5-mr-component-kit.md`。
@@ -235,7 +235,7 @@ Phase 2 步骤 2 判断为 BugSnag 来源工单时，**必须**先读 `workflows
 ### MR 增量与重构
 
 - 分支包含 `refactor:` commit 时，MR 描述的 Solution / Scope Of Impact 单列「重构范围 / 旧→新代码分支清单映射 / 删除分支证明」。
-- 追加 commit（尤其重构）后必须重新请求 review，并提示 reviewer 对比 version diff、核对分支清单。
+- 追加 commit（尤其重构）后必须重新请求 review：由用户在 GitLab 页面手动请求；发评论提示 reviewer 对比 version diff、核对分支清单前先获用户确认（见 `references/review-triage.md`）。
 
 ### TODO 执行纪律
 
@@ -383,16 +383,16 @@ nodenv global 22.13.0 && lark-cli docs +fetch --doc "..."
 
 ## 注意事项
 
-- 本 agent 不直接使用 glab / zcli-ticket 命令
+- 不使用 Task 工具。涉及 `glab` / `zcli-ticket` 时，先读对应 agent 的 `AGENTS.md`，再在当前会话按其流程执行，不跳过写操作的确认门禁。
 - 需要工单数据 → `use zendesk-agent`
 - Jira 来源工单：读取 / 评论经 `acli`（先读 `acli-agent/AGENTS.md`），Phase 2 起流程与 Zendesk 相同；Phase 1 sign-off 后状态联动 To Do → In Progress（先查后改，幂等）并指派给当前用户（`--assignee "@me"`），失败不阻塞
 - Jira 工单回复：`acli jira workitem comment create --key <KEY>`；Jira 评论无公开/隐私之分，发送前同样需展示草稿并获得 sign-off
 - 需要监控平台数据（BugSnag 错误全景 / 单错误深度 / 事件对比 / 趋势 / 维度归因）→ `use bugsnag-agent`（只读；BugSnag 不提供请求延迟指标——p95 / 超时率等 APM 数据仍需服务端或监控平台，输出时如实标注外部依赖）
 - 需要浏览器操作（Phase 2 livesite 复现）→ `use cssprobe-agent`，按 cssprobe-agent 流程交互式完成诊断
-- 需要 MR 操作 → `use gitlab-agent`；`glab mr` 命令必须在 `$BOBKAT_PATH` 目录下执行（依赖 git remote 解析 host）
+- 需要 MR 操作 → 先读 `gitlab-agent/AGENTS.md`，在当前会话执行；`glab mr` 命令在 `$BOBKAT_PATH` 或该仓库的干净 worktree 目录下执行（依赖 git remote 解析 host）
 - 涉及 component-kit 源码修改 → 详见 `references/component-kit-workflow.md`
 - **RailsInsight（bobcat 后端/全栈）**：MCP server `railsinsight_bobcat`，静态模式（`--no-introspection`），仅用于 bobcat 后端/全栈工单；实验性工具，关键结论用 codegraph / Read 复核；改代码后调 `index_project` 刷新；禁用 `get_full_index`。工具手册见 `references/railsinsight-tools.md`
-- Git 操作在 `$BOBKAT_PATH` 目录执行
+- Git 操作在 `$BOBKAT_PATH` 或该仓库的干净 worktree 目录执行；发现无关 WIP 时按 `workflows/phase4-commit.md` 隔离，不碰他人改动
 - **飞书模式**：需要飞书操作 → `use feishu-agent`。跨机器时提供飞书文档 URL 即可续接
 - 需要回复工单（写操作）→ `use zendesk-agent`；`comment-create` 默认公开，内部备注必须显式 `--private`；`Submitted by` 取 `zendesk-agent/.env` 的 `SUBMITTED_BY`
 - **Session 模式**：不使用 feishu-agent。跨 session 不保留状态

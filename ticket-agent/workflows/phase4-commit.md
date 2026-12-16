@@ -45,6 +45,7 @@ git worktree remove <repo>-<ticket-key>
 - worktree 内只允许出现本工单的改动；文件级复制前必须确认该文件无他人 WIP（如 spec 无 WIP 可整文件复制，controller 有 WIP 时逐行重新应用）
 - 他人 WIP 留在主工作区不动；不 stash、不 reset、不触碰 index
 - commit 前用 `git diff --cached` 核对 staged 内容只含本工单 hunk
+- 使用 worktree 后，下文所有 `cd $BOBKAT_PATH` / `cd $COMPONENT_KIT_PATH` 均替换为对应 worktree 路径；分支已在 worktree 检出，不在主工作区执行 checkout / commit / push
 
 ---
 
