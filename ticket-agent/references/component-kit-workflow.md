@@ -160,9 +160,10 @@ glab mr create \
   --source-branch <branch-name> \
   --target-branch develop \
   --title "<title>" \
-  --reviewer <reviewer-username> \
   --description "$DESC"
 ```
+
+所选 Reviewer 只写入 MR 描述，不传 `--reviewer`；创建后提醒用户在 GitLab 页面手动指派，不用 `glab mr update --reviewer` 或 API 重试（见 `workflows/phase5-mr.md`）。
 
 等待 review 通过后进入 Phase 5b。
 

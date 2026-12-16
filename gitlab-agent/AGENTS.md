@@ -547,7 +547,7 @@ glab release create v1.0.0
 4. 按模板 `../references/bobcat-mr-bugfix-fe-template.md` 填充内容
 
 ```bash
-# 在仓库目录下执行
+# 在仓库目录下执行（不传 --reviewer，见下方「Reviewer 指派限制」）
 glab mr create --source-branch <branch> --target-branch develop --title "<title>"
 
 # 补充 description（内容较多时写文件后用 API）
@@ -555,6 +555,8 @@ glab api projects/strikingly%2FBobcat/merge_requests/<iid> -X PUT -f description
 ```
 
 BoBCat Bugfix-FE 模板：`../references/bobcat-mr-bugfix-fe-template.md`
+
+**Reviewer 指派限制（当前环境）**：SI-925 MR !34015 创建时传入 `glab mr create --reviewer`，但 GitLab 未实际设置 Reviewer。此版本按 CLI 指派不可用处理：创建 MR 时不要传 `--reviewer`，也不要再用 `glab mr update --reviewer` / API 重试或反复核验。若工作流要求 reviewer，先询问用户，将 `@username` 写入描述，并提醒用户到 GitLab 页面手动指派；描述中提及不等于已指派。
 
 ---
 

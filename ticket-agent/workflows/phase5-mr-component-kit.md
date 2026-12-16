@@ -2,6 +2,8 @@
 
 仅 component-kit 变更时执行。覆盖 Phase 5 和 Phase 5b 两个阶段。
 
+执行前先读 `gitlab-agent/AGENTS.md`，在当前会话调用 `glab`，不使用 Task 工具；若目标仓库主工作区有其他 WIP，按 `phase4-commit.md` 在同仓库的干净 worktree 中操作，下文 `$COMPONENT_KIT_PATH` / `$BOBKAT_PATH` 均替换为对应 worktree 路径。
+
 ---
 
 ## Part A: Component-kit MR（Phase 5）
@@ -44,9 +46,10 @@ glab mr create \
   --source-branch <branch-name> \
   --target-branch develop \
   --title "<title>" \
-  --reviewer <reviewer-username> \
   --description "$DESC"
 ```
+
+所选 Reviewer 仅写入 MR 描述；当前 `glab` 不能实际指派，创建后提醒用户在 GitLab 页面手动设置，不通过 CLI/API 重试（见 `phase5-mr.md`）。
 
 #### A5. 输出总结
 
@@ -56,7 +59,7 @@ glab mr create \
 ### MR 信息
 - **标题**: <title>
 - **分支**: <branch-name> → develop
-- **Reviewer**: @<reviewer>
+- **Reviewer**: @<reviewer>（描述中记录；需在 GitLab 页面手动指派）
 - **MR 链接**: <URL>
 ```
 
@@ -69,7 +72,7 @@ glab mr create \
 ```markdown
 ## Phase 5: Component-kit MR
 - **分支**: <branch-name> → develop
-- **Reviewer**: @<reviewer>
+- **Reviewer**: @<reviewer>（描述中记录；需在 GitLab 页面手动指派）
 - **MR 链接**: <URL>
 - **状态**: 等待 review
 
@@ -81,7 +84,7 @@ glab mr create \
 
 1. 按 ticket-agent 的 [Review 评论分诊](../references/review-triage.md) 核验并决定每条评论的处置。
 2. 仅在分诊确定需要本 MR 修复时，在开发分支做最小改动，回归验证后推送新 commit（不 squash，不 force push）。
-3. 按分诊规则在原 discussion 回复，并在需要时重新请求 review。若追加的是 `refactor:` commit，reviewer 必须核对旧/新代码分支清单映射，确认没有未映射的删除分支。
+3. 按分诊规则在原 discussion 回复；追加 commit 后由用户在 GitLab 页面手动重新请求 review，如需发评论提示对比 version diff 先获用户确认，不要尝试 `glab mr update --reviewer` 或 API 指派（见 `../references/review-triage.md`）。若追加的是 `refactor:` commit，reviewer 必须核对旧/新代码分支清单映射，确认没有未映射的删除分支。
 4. Review 通过并完成 Phase 5 sign-off 后，等待用户通知再执行 Part B。
 
 ---
@@ -217,9 +220,10 @@ glab mr create \
   --source-branch <branch-name> \
   --target-branch develop \
   --title "feat(component-kit): update component kit version for v<production-version>" \
-  --reviewer <reviewer-username> \
   --description "$DESC"
 ```
+
+同 A4：Reviewer 仅写入描述，创建后提醒用户在 GitLab 页面手动指派，不通过 CLI/API 重试。
 
 #### B16. 等待 Sign-off
 
@@ -240,7 +244,7 @@ glab mr create \
 ### Bobcat MR
 - **分支**: use-new-component-kit-v<production-version> → develop
 - **标题**: feat(component-kit): update component kit version for v<production-version>
-- **Reviewer**: @<reviewer>
+- **Reviewer**: @<reviewer>（描述中记录；需在 GitLab 页面手动指派）
 - **MR 链接**: <URL>
 
 ## Phase 5b TODO
