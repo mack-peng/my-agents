@@ -110,7 +110,7 @@ Jira 工单 URL 不适用本节：站点即 URL 的 Atlassian host，身份由 `
 | 4b | bobcat 依赖更新 | `workflows/phase4-bobcat-update.md` | 用户通知后才执行：直接在测试分支上更新 package.json 指向测试 tag |
 | 5 | 提交 Component-kit MR | `workflows/phase5-mr-component-kit.md` | component-kit MR 链接（`fix-component-kit-*` → develop） |
 | 5b | 生产 tag + Bobcat MR | `workflows/phase5-mr-component-kit.md` | 用户通知后才执行（review 通过后）：component-kit 生产 tag + bobcat MR |
-| 6 | 工单回复 | `workflows/phase6-reply.md` | 用户指示后执行：Zendesk 内部备注（RESOLUTION NOTE） |
+| 6 | 工单回复 | `workflows/phase6-reply.md` | 用户指示后执行：Zendesk 内部备注（RESOLUTION NOTE）/ Jira 评论 + 转 Done |
 
 ### 修改仅在 bobcat 时
 
@@ -121,7 +121,7 @@ Jira 工单 URL 不适用本节：站点即 URL 的 Atlassian host，身份由 `
 | 3 | 代码编写 | `workflows/phase3-write.md` | 方案 + 影响面 |
 | 4 | 提交代码（bobcat） | `workflows/phase4-commit.md` | 分支 + commit |
 | 5 | 提交 MR | `workflows/phase5-mr-bobcat.md` | MR 链接 |
-| 6 | 工单回复 | `workflows/phase6-reply.md` | 用户指示后执行：Zendesk 内部备注（RESOLUTION NOTE） |
+| 6 | 工单回复 | `workflows/phase6-reply.md` | 用户指示后执行：Zendesk 内部备注（RESOLUTION NOTE）/ Jira 评论 + 转 Done |
 
 Phase 6 对两类流程通用：无代码变更的工单（自定义代码 / 支持类问题）在根因确认、用户侧验证恢复后可直接执行。
 
@@ -195,6 +195,7 @@ Phase 2 步骤 2 判断为 BugSnag 来源工单时，**必须**先读 `workflows
 - **最小 diff**：修改现有文件时控制范围，不引入与根因无关的变更。如果确实需要较大改动，先向用户说明为什么小改动不够。
 - **重构准入**：仅在用户明确要求时执行，读工作台根 `references/refactor-admission.md`；动手前产出「改动前代码分支清单 → 改动后分支清单映射 → 等价性矩阵」，经用户确认；禁止用三元 / `&&` / optional chaining 吞掉 early-return 守卫。
 - **验证先行**：编码完成后先运行 `tsc --noEmit` / `eslint` 等检查，修完所有 error 再提交用户 sign-off。无法运行时记录阻塞原因。
+- **测试用例**：默认不新增测试用例；仅当现有测试用例涉及本次变动位置时，做对应适配。用户明确要求新增测试时才新增。
 - **数据类 bug 修复覆盖**：根因是脏数据时，列出该数据全部写路径与副作用消费链路（cookie / job / callback），逐条确认防御范围，不止于报错堆栈帧
 - **spec 环境自检**：spec 引用的常量 / gem 须在 test 环境可用（核对 Gemfile 分组），不可用时注入替身
 - **不写注释**：用自描述的命名和结构表达意图；防御分支例外，需一行注释说明触发输入。
@@ -367,10 +368,11 @@ nodenv global 22.13.0 && lark-cli docs +fetch --doc "..."
 3. **Jira 来源 · Phase 1**：用户确认后，先执行状态联动 To Do → In Progress（先查后改，幂等），再指派给当前用户（`acli jira workitem assign --assignee "@me"`，结果幂等）；任一失败如实报告且**不阻塞**后续流程。之后再按运行模式落盘 / 进入 Phase 2
 4. **飞书模式**：用户确认后，先通过 feishu-agent 追加飞书文档，再进入下一 Phase
 5. **Session 模式**：用户确认后，在对话中记录本 Phase 摘要，直接进入下一 Phase
+5b. **Jira 来源 · Phase 3**：用户确认后，在 Jira 工单上评论问题原因与解决方案（`acli jira workitem comment create --key <KEY>`，先读 `acli-agent/AGENTS.md`，评论草稿在 Phase 3 总结中展示并随 sign-off 确认）；发送失败如实报告且不阻塞后续流程
 6. 如用户提出修改意见，回到当前 Phase 的对应步骤
 7. **component-kit 变更时**：Phase 4 sign-off 后停止，等待用户通知是否进入 Phase 4b（bobcat 依赖更新）。用户说"跳过"则直接进入 Phase 5
 8. **component-kit 变更时**：Phase 5 sign-off（MR review 通过）后停止，等待用户通知是否进入 Phase 5b（生产 tag + bobcat MR）。用户说"跳过"则直接结束
-9. **Phase 6（工单回复）**：仅在用户明确说"回复工单"后执行；发送内部备注前必须展示完整草稿并获得 sign-off；发送后不自动公开回复、不改 status
+9. **Phase 6（工单回复）**：仅在用户明确说"回复工单"后执行；Zendesk 展示完整内部备注草稿、Jira 展示完整评论草稿并获得 sign-off；发送后不自动公开回复、不改 status（Jira 例外：发送评论后按流程转 Done）
 
 ## Hard Stop
 
@@ -379,14 +381,14 @@ nodenv global 22.13.0 && lark-cli docs +fetch --doc "..."
 - 如果 context compression 已开始或即将开始，先完成当前 TODO 项并等待 sign-off
 - Phase 5b sign-off 后任务结束，不得自动开启新工单
 - Phase 5b（生产 tag + bobcat MR）仅在用户明确要求时执行，不得在 Phase 5 完成后自动触发
-- 未经用户明确指示与 sign-off，不得写工单（内部备注 / 公开回复 / 字段变更）
+- 未经用户明确指示与 sign-off，不得写工单（Zendesk 内部备注 / 公开回复 / 字段变更，Jira 评论 / 状态转换 / 指派变更）
 
 ## 注意事项
 
 - 不使用 Task 工具。涉及 `glab` / `zcli-ticket` 时，先读对应 agent 的 `AGENTS.md`，再在当前会话按其流程执行，不跳过写操作的确认门禁。
 - 需要工单数据 → `use zendesk-agent`
-- Jira 来源工单：读取 / 评论经 `acli`（先读 `acli-agent/AGENTS.md`），Phase 2 起流程与 Zendesk 相同；Phase 1 sign-off 后状态联动 To Do → In Progress（先查后改，幂等）并指派给当前用户（`--assignee "@me"`），失败不阻塞
-- Jira 工单回复：`acli jira workitem comment create --key <KEY>`；Jira 评论无公开/隐私之分，发送前同样需展示草稿并获得 sign-off
+- Jira 来源工单：读取 / 评论经 `acli`（先读 `acli-agent/AGENTS.md`），Phase 2 起流程与 Zendesk 相同；Phase 1 sign-off 后状态联动 To Do → In Progress（先查后改，幂等）并指派给当前用户（`--assignee "@me"`），失败不阻塞；Phase 3 sign-off 后在 Jira 评论问题原因与解决方案
+- Jira 工单回复：`acli jira workitem comment create --key <KEY>`（评论草稿展示并 sign-off 后发送，无公开/隐私之分），发送后先查后转 `acli jira workitem transition --key <KEY> --status "Done" --yes`（幂等），失败如实报告
 - 需要监控平台数据（BugSnag 错误全景 / 单错误深度 / 事件对比 / 趋势 / 维度归因）→ `use bugsnag-agent`（只读；BugSnag 不提供请求延迟指标——p95 / 超时率等 APM 数据仍需服务端或监控平台，输出时如实标注外部依赖）
 - 需要浏览器操作（Phase 2 livesite 复现）→ `use cssprobe-agent`，按 cssprobe-agent 流程交互式完成诊断
 - 需要 MR 操作 → 先读 `gitlab-agent/AGENTS.md`，在当前会话执行；`glab mr` 命令在 `$BOBKAT_PATH` 或该仓库的干净 worktree 目录下执行（依赖 git remote 解析 host）
