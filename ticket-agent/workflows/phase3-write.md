@@ -181,3 +181,5 @@
 **飞书模式**：**Use feishu-agent** → `lark-cli docs +update` 追加 `## Phase 3: 解决方案` 到文档。
 
 **Session 模式**：在对话中记录 Phase 3 摘要（保持 Markdown 格式），等待用户指令进入下一 Phase。
+
+**Jira 来源（飞书 / Session 模式通用）**：Sign-off 后在 Jira 工单上评论问题原因与解决方案（`acli jira workitem comment create --key <KEY>`，先读 `acli-agent/AGENTS.md`）。评论草稿在 Phase 3 总结中一并展示，随本次 sign-off 确认；发送结果（含失败原因）记入 Phase 3 TODO 与飞书文档；发送失败如实报告且不阻塞后续流程。

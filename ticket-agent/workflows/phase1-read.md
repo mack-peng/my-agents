@@ -11,7 +11,7 @@ Jira 工单 URL。
 
 ## 流程
 
-> Zendesk 来源走本节 1-4；Jira 来源走下方「Jira 来源」节；节 5-6（Sign-off、Sign-off 后动作）对两者通用。
+> Zendesk 来源走本节 1-4；Jira 来源走下方「Jira 来源」节；节 4-5（Sign-off、Sign-off 后动作）对两者通用。
 
 ### 1. 获取工单详情和对话内容
 
@@ -146,16 +146,16 @@ acli jira workitem comment list --key <KEY> --json > work/<KEY>-comments.json
 
 Jira 无数字工单 ID，标题用 `[工单 KEY] 标题`（如 `[SI-863] EcommerceSettingsFetchError in ecommerce settings fetch (timeout)`）。
 
-### 5. 等待 Sign-off
+### 4. 等待 Sign-off
 
 **"Phase 1 完成。问题描述是否准确？是否有补充信息？请确认后继续。（回复 OK / 或提出修改）"**
 
 - 如工单含视频附件，提醒用户人工查看录屏内容
 - 如问题描述不清晰，提出具体问题请用户补充
 - 如 livesite URL 缺失，请用户提供
-- Jira 来源：用户确认后会先执行 §6 的状态联动（To Do → In Progress）并指派给当前用户，再落飞书 / 进入 Phase 2
+- Jira 来源：用户确认后会先执行 §5 的状态联动（To Do → In Progress）并指派给当前用户，再落飞书 / 进入 Phase 2
 
-### 6. Sign-off 后
+### 5. Sign-off 后
 
 **Jira 来源（飞书 / Session 模式通用）**：用户确认后先做状态联动 + 指派，再按运行模式落盘 / 进入 Phase 2。
 
@@ -179,11 +179,12 @@ acli jira workitem view <KEY> --json | jq -r '.fields.assignee.displayName'
 - 其他 Jira 项目状态名不同时，先确认实际名称再转（不猜）：
   `acli jira workitem search --jql "project = <PREFIX> AND statusCategory = 4" --limit 1 --json | jq -r '.[].fields.status.name'`
 - 转换 / 指派失败（权限 / 工作流限制）→ 如实报告原因，**不阻塞**进入 Phase 2。
+- 转换 / 指派结果（含失败原因）记入 Phase 1 TODO 与飞书文档。
 
 **飞书模式**：**Use feishu-agent** →
 
 ```bash
-# 1. 在知识库中创建文档节点
+# 1. 在知识库中创建文档节点（Jira 来源标题用 "[工单 KEY] 标题"）
 lark-cli wiki +node-create --space-id <FEISHU_WIKI_ID> --title "[工单 #ID] 问题标题"
 
 # 2. 写入内容
