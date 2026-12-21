@@ -38,6 +38,13 @@
 - **可恢复、可续接**：每个任务维护进度摘要；下次进入先读 `output/{date}-{slug}/manifest.md` / `session.json`，从上次位置继续，不靠记忆重放。
 - **写操作独立 sign-off**：登录扫码、上传、预览通过、送审、编辑都各自确认；任何一轮都不能跳过预览确认门禁。
 
+### 工具与设计约定（2026-12-18）
+
+- **CLI 统一入口**：Windows / 跨平台命令统一走 `node xhs-agent/scripts/xhs-tool.mjs`（`doctor` / `redapp -- ...` / `zip` / `hash` / `audit`），不手拼 PowerShell/cmd 引号；打包强制正斜杠 entry；细节见 `references/windows-tooling.md`
+- **UI 改动先更新 Figma**：小红书小工具设计稿与 Web 设计稿分开——同页单独 Section、默认只做 Phone 390×844，覆盖首页 / 交互展开态 / 进行中 / 暂停 / 结算 / 排行榜 / 主要弹层；方案与 manifest 记录 Section / frame id
+- **通用体验标准**：设计 / 实现 / 评审 / 预览反馈对照 `references/xhs-ui-patterns.md`（UI 好看 / UX 流畅 / 热路径 ≤ O(N) / 可玩性 / 爽感 / 结果图社交 / 方便分享 / 排行榜）；数据类文案只用真实平台回执或用户数据
+- **预览期 1005 权限提示**：排行榜 `submitScore` / `getRankList` / `getMyRank` 返回 1005（未勾选 `apiCloudStore` 或新权限尚未发布生效）会让入口消失 / 弹层一闪而过——不算代码 bug；能力 `enabled` 与授权 `unavailable` 分离，送审必须勾选 `photos` + `apiCloudStore` 并在发布后复测
+
 ## 环境预检（展示能力菜单前实时检测，不缓存）
 
 ```bash
@@ -181,6 +188,9 @@ Agent 是跨项目通用的，**不得把当前会话上下文中的历史工具
 | `references/online-doc-audit.md` | 工作流 1 抓取在线文档与基线对比策略 |
 | `references/online-capabilities-2026-12-16.md` | 工作流 1 在线契约增量（新能力 / 下线 / 权限 / 兼容修正） |
 | `references/creator-platform-forms.md` | 工作流 2 表单字段实测口径 |
+| `scripts/xhs-tool.mjs` | 所有跨平台 CLI 操作：`doctor` / `redapp -- ...` 透传 / `zip` / `hash` / `audit`（见 `references/windows-tooling.md`） |
+| `references/windows-tooling.md` | Windows / 跨平台：redapp 定位（PATH / 全局 npm / 历史 tmp prefix）、引号与 UTF-8、zip entry、zip/hash helper、figwright MCP 排障 |
+| `references/xhs-ui-patterns.md` | Figma 设计 / 方案 / 评审 / 预览反馈：8 维通用小工具 UI/UX 规范与验收清单 |
 | `.agents/skills/redapp-cli/SKILL.md` | 工作流 2 首次使用 CLI：动态版本门禁 + 命令协议 |
 | `.agents/skills/redapp-cli/references/session.md` | 工作流 2 多步任务维护 session.json 结构 |
 | `.agents/skills/redapp-cli/references/operations.md` | 工作流 2 登录 / 排错 / 跨 Agent QR 展示 |
@@ -193,3 +203,4 @@ Agent 是跨项目通用的，**不得把当前会话上下文中的历史工具
 - 2026-11-06 初版：由「扫雷」项目打包后沉淀
 - 2026-11-17 能力接入工作流与在线契约增量
 - 2026-12-17 收敛为面向用户的两条工作流：改造现有项目为小红书工具（含最新能力适配 / 升级 / 送审衔接）、让Agent帮我管理小工具（状态看板 + 按需引导）；代码变更交 `use code-agent` 并约定 `feat-xhs-tool` 分支；清理推广笔记 / 竞品监测 / 数据回流 / 独立上架素材入口
+- 2026-12-18 增补：`references/xhs-ui-patterns.md`（8 维通用 UI/UX 规范 + 验收清单）、`references/windows-tooling.md` + `scripts/xhs-tool.mjs`（跨平台 redapp 透传 / zip / hash / audit / doctor）；UI 改动 Figma 先行（小红书独立手机设计区）；预览反馈迭代闭环与预览期 1005 权限说明

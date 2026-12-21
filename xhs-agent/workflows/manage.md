@@ -23,17 +23,19 @@
    which redapp || which redapp-cli
    ls ~/.skillhub-upload/ 2>/dev/null
    ```
-2. **redapp CLI 缺失** → 只在用户确认要使用 CLI 动作时引导一步：
+2. **Windows / 跨平台工具链**：优先用 `node xhs-agent/scripts/xhs-tool.mjs doctor` 定位 redapp（PATH / 全局 npm / 历史 `tmp/skill-install-*/npm-prefix`）与登录态、检查 figwright；业务命令统一用 `node xhs-agent/scripts/xhs-tool.mjs redapp -- <参数...>` 透传（流式输出 + `--log` 保存 UTF-8 日志）。redapp 可能已在历史会话的临时 npm prefix 中，先查再判断缺失；nvm-windows 全局包随 Node 版本；确认后才全局安装。详见 `references/windows-tooling.md`。
+3. **redapp CLI 缺失** → 只在用户确认要使用 CLI 动作时引导一步：
    > 本次需要用到 redapp-cli（小红书小工具官方 CLI）。它会通过 `npm install --global redskillhub-upload` 安装到当前进程可写 npm prefix（不改全局配置）；需要 Node ≥18（dev 需 ≥20）。确认要装吗？
    - 用户说「装」→ 使用仅对当前进程生效的 npm prefix/cache 执行 `node ".agents/skills/redapp-cli/scripts/ensure-cli.mjs"` 并验证
    - 用户说「不」→ 停在本步
-3. **版本门禁（每次业务运行前）**：
+4. **版本门禁（每次业务运行前）**：
    ```bash
    node ".agents/skills/redapp-cli/scripts/ensure-cli.mjs"
    # Beta 口令：node ".agents/skills/redapp-cli/scripts/ensure-cli.mjs" --env beta --npm-policy beta-first
    ```
    只有 `CLI_VERSION_JSON.status ∈ {current, installed, updated}` 才继续；记录 version / tag / env；status=error 停止，不换本地源码兜底。
-4. 命令约定：
+5. 命令约定：
+   - Windows / 路径复杂时用 `node xhs-agent/scripts/xhs-tool.mjs redapp -- <命令与参数...>` 替代直接 redapp（参数数组 + 流式输出 + UTF-8 日志，见 `references/windows-tooling.md`）
    - 每条业务命令显式带 `--agent`
    - Beta 每条带 `--env beta`，默认不附加
    - `--source thirdAgent` 是当前已确认的三方来源；来源变化以 config 回执为准
@@ -110,6 +112,7 @@ redapp upload --file "<COVER>" --type image <ENV_ARGS> --dry-run --agent
 redapp upload --file "<COVER>" --type image <ENV_ARGS> --confirm "<COVER_PLAN_HASH>" --agent
 ```
 
+- Windows / 路径含空格 / 中文 / 需保存日志时，用 `node xhs-agent/scripts/xhs-tool.mjs redapp -- upload --file "C:/.../x.zip" --type pkg ...` 代替直接调用；避免在 PowerShell/cmd 字符串里手拼引号（末尾 `\` 与 UTF-8 捕获问题见 `references/windows-tooling.md`）
 - `upload` 不带 `--source`
 - fileId / md5 从 `RESULT_JSON.data` 记录；ZIP 记 md5、图片记 fileId
 - **素材必须 Agent 前置校验**（CLI dry-run 不查）：
@@ -138,6 +141,8 @@ redapp preview --source thirdAgent <ENV_ARGS> --file "./preview.json" --confirm 
 
 - `pkgFileId` / `md5` 必填；`appName` / `version` / `iconFileId` 可选但应保持一致
 - `--qr-out` 不能覆盖已有文件；交付 `qrCodePath`（绝对路径）+ `previewUrl`；无法内嵌展示时给出可打开的二维码路径与授权链接
+- **UI 反馈迭代（Figma 先行）**：预览反馈涉及 UI / 交互改动时，先更新 Figma 小红书小工具手机设计区（同页单独 Section、Phone 390×844；见 `references/xhs-ui-patterns.md`），再改代码；每轮重新打包生成**新 zip（新 md5/fileId）** 上传与**新二维码文件名**（如 `-preview-qr-v2.png`），旧 QR / 预览 / zip 标记 superseded，不复用旧 planHash；更新 `session.json` / `manifest.md` / `audit.json`；按 `references/xhs-ui-patterns.md` 8 维复核（UI 好看 / UX 流畅 / 热路径 ≤ O(N) / 可玩性 / 爽感 / 结果图社交 / 分享 / 排行榜）
+- **预览期 1005 不是代码 bug**：`submitScore` / `getRankList` / `getMyRank` 返回 1005（排行榜未授权）通常是发布配置未勾选「用户头像和昵称」`apiCloudStore` 或新权限尚未发布生效；预览期可表现为排行榜入口消失 / 点开一闪而过。能力 `enabled` 与授权 `unavailable` 分开处理，`unavailable` 可回到首页重置重试；送审必须勾选 `photos` + `apiCloudStore`，发布后复测确认
 - 明确请用户扫码体验页面加载与主要交互；**只有用户明确回复「预览通过，可以送审」才允许 submit confirm**；「已扫码」不算通过
 - 用户报问题 → 修改代码 / 素材 / 配置 → 重新打包 → 重新生成预览（新 QR 文件名），不复用旧 planHash
 - 代码问题 → 转 `workflows/convert.md` + `use code-agent`
@@ -248,3 +253,4 @@ redapp dev --dir "./dist" <ENV_ARGS> --agent
 ## 修改记录
 
 - 2026-12-17 重构为「让Agent帮我管理小工具」：新增先查询当前发布情况的状态看板 + 按状态询问用户动作；按需引导依赖；素材复用 / 缺失处理；代码问题回流工作流 1；保留全部 redapp-cli 安全门禁
+- 2026-12-18 增补：Windows 工具链（`scripts/xhs-tool.mjs` + `references/windows-tooling.md`）；预览反馈迭代闭环（Figma 先行 / 新 QR 文件名 / 旧预览作废）；预览期 1005 权限说明与 `enabled`/`unavailable` 分离；通用体验规范 `references/xhs-ui-patterns.md`

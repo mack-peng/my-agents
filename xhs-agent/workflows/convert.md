@@ -84,6 +84,8 @@
 
 - **需求文档**：用户没有需求文档 / 需求描述不完整 → 先 `use design-agent` 输出需求文档 / spec；用户确认后再做改造方案
 - **Figma 设计图**：用户给出 Figma 链接 / 设计稿 → `use figma-agent` 读取并输出结构化描述（布局 / 样式 / 交互）；若需要新设计稿也委托 `use figma-agent`；把结构化描述或设计稿路径写入方案与 code-agent 交接材料
+- **UI 改动 Figma 先行**：任何用户可见的 UI / 交互变更，先委托 `use figma-agent` 更新设计稿，再进入方案确认与 `use code-agent`；小红书小工具稿与 Web 设计稿分开：同页单独 Section、默认只做 Phone 390×844，至少覆盖 首页 / 交互展开态（如下拉打开）/ 进行中 / 暂停 / 结算 / 排行榜 / 主要弹层；方案与 manifest 记录文件名 + Section + 关键帧 nodeId
+- **通用体验标准**：设计 / 方案 / 评审 / 预览复盘对照 `references/xhs-ui-patterns.md` 的 8 维清单（UI 好看 / UX 流畅 / 热路径复杂度 ≤ O(N) / 可玩性 / 爽感 / 结果图与社交性 / 方便分享 / 排行榜）；数据类文案（如「超过 X%」）必须来自真实平台回执或用户数据，禁止编造
 - 没有新的需求 / 设计输入时直接使用现有项目资料，不强行委托
 
 ### 2.1 能力接入设计（包含最新能力适配）
@@ -186,6 +188,8 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 
 ### 3.1 代码评审：交 `use code-review-agent`
 
+评审 / 自检时对照 `references/xhs-ui-patterns.md` 8 个维度（含 UX 状态机、按下即反馈防双触发、热路径 ≤ O(N)、真实数据文案、分享降级、排行榜错误码）；发现阻断项回 `use code-agent` 修复。
+
 代码改造完成后（打包前），把变更交给 `use code-review-agent` 做结构化中文评审：
 
 - 提供可用输入：改造方案 / capabilities spec + 变更文件或分支 diff（有 MR/PR 则提供链接，选择项目评审 / MR 评审 / 文件评审方向）
@@ -219,7 +223,8 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 4. **生成 zip**
    - 先进入 dist 目录再压内容，压缩的是与 `index.html` 同级的内容，不是目录本身
    - 检查 zip 条目：根目录 `index.html`、无 `.ico` / `.map` / 隐藏文件、路径安全（拒绝绝对路径 / `..` / 符号链接）
-   - 记录 zip 大小、SHA256、zip 内条目数
+   - 记录 zip 大小、SHA256、MD5、zip 内条目数
+   - **Windows / 跨平台统一用 Node helper 打包与 hash**：`node xhs-agent/scripts/xhs-tool.mjs zip <dist> <out.zip> --force`（entry 强制正斜杠 + 白名单/体积预检 + 输出 SHA256/MD5）、`node xhs-agent/scripts/xhs-tool.mjs hash <file>`；不要用 `Compress-Archive` / `Get-FileHash`。`xhs-tool.mjs audit <zip>` 只校验大小，内容审计必须对 dist（或解压后的目录）执行；细节见 `references/windows-tooling.md`
 5. **落盘**
    - `output/{YYYY-MM-DD}-{slug}/{YYYY-MM-DD}-{slug}-minitool-v{version}.zip`
    - `output/{YYYY-MM-DD}-{slug}/{YYYY-MM-DD}-{slug}-audit.json`（可放 output 根并按任务登记，保持 manifest 引用）
@@ -248,6 +253,7 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 ## Hard Stop
 
 - 方案 / 能力矩阵未确认不交 `use code-agent`
+- **UI 改动未先更新 Figma（小红书小工具独立手机设计区，同页单独 Section）不进入代码实施**；设计稿与代码不一致不交付
 - 本 agent 不改目标项目 `src/`；代码实施只交 `use code-agent`
 - 分支处理不覆盖未提交改动；不强制切换脏工作区
 - 在线文档未获取时不得声称发现新增能力；标注「未核验在线能力」
@@ -259,3 +265,4 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 ## 修改记录
 
 - 2026-12-17 由旧版 ① 打包改造 + ⑦ 能力接入合并重构：面向用户单流程；新增最新能力适配 / 升级方案 / 分支与 code-agent 衔接 / zip 白名单（`.ico` 教训）/ 送审衔接；不再承接推广 / 竞品 / 数据复盘
+- 2026-12-18 增补：UI 改动 Figma 先行（小红书小工具独立手机设计区，同页单独 Section）；通用体验规范 `references/xhs-ui-patterns.md`；打包/hash 改用 `scripts/xhs-tool.mjs`（Windows 工具链见 `references/windows-tooling.md`）
