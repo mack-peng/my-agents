@@ -8,7 +8,7 @@
 - **内容与目标**：主题一句话 + 3–5 个要点（要展示什么）；想让人看完记住什么
 - **视频风格**：**新闻简讯** / **信息解读** / **产品叙事**（新闻/周报/快讯默认新闻简讯，见 `references/news-style.md`；未指定按内容判断并在方案中说明）
 - **受众与平台**：给谁看、发哪里（小红书 / 官网 / 内嵌 / 群发）
-- **形态**：时长（无旁白的短促片默认 8s；有旁白/内容驱动的片按内容定，不硬凑整数——最终以 VO 实际时长锁定）；横版 1920×1080 / 竖版 1080×1920 / 双版；要不要声音（配音/音乐/音效需要用户在 Studio → Settings → Providers 配服务商自己的 key，见 AGENTS.md「入口与命令 · get」）
+- **形态**：时长（无旁白的短促片默认 8s；有旁白/内容驱动的片按内容定，不硬凑整数——最终以 VO 实际时长锁定）；横版 1920×1080 / 竖版 1080×1920 / 双版；要不要声音（配音/音乐/音效需要用户在 Studio → Settings → Services 配服务商自己的 key（本地 Ollama/LM Studio/vLLM/llama.cpp 免 key），见 AGENTS.md「入口与命令 · media get」）
 - **素材**：放仓库根 `input/`（图片 / logo / 视频 / 音频 / 文案定稿 / 真实数字 / 字体），并说明哪些必须用；没有素材也行——图形与版面全部代码生成
 - **硬约束**：必须出现的字（品牌名、免责声明等）、禁用元素、截止时间
 
@@ -60,17 +60,17 @@
 
 1. **出镜头表**：按 `templates/shotlist.md` 从确认稿写 `page` / `at` / `duration`（预算值，有旁白时最终以 VO 实际时长回填）/ 首帧 / 画面事件及触发词 / 末帧交接 / VO / 屏幕字 / 声音 / 素材与证据 / core-cut；转 TODO 清单记录镜头执行明细，有 `task.md` 时把阶段结论与证据路径回写其中。
 2. **从工作台根**运行 `openfilm open output/<film-name>` 建片（不能从将被清理的 `tmp/` 启动 Studio）；将已通过的 `input/<slug>-script-review.md` 归档为工程内 `preproduction/script-review.md`，与用户确认版 `script.md` 对应。多阶段或跨会话工程按 `templates/task.md` 建工程根 `task.md`；只有本片有特殊顺序/确认点或需跨电脑独立接续时，才按 `templates/project-AGENTS.md` 建项目 `AGENTS.md`，并确保同目录已有 `task.md`。≤15s 单信息轻量片不强制。
-3. **有旁白：先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
+3. **有旁白：先出全部 VO**：`openfilm media get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `openfilm media get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out；页内时刻 = cue + 0.35s 偏移）→ 回填镜头表 `at`/`duration` 锁定总时长（分镜秒数是预算，不是锁定值，见 `references/audio-subtitles.md`）。无旁白片跳过本步，按预算时长写。
 4. **写页面 Pre-flight（缺一步不得动手）**：
    - 读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）
-   - **有字幕时**先应用字幕基线（见 `references/audio-subtitles.md`；无字幕片跳过，不碰 `.film/subtitles.json`）
+   - **有字幕时**先应用字幕基线（见 `references/audio-subtitles.md`；无字幕片跳过，不碰 `.openfilm/subtitles.json`）
    - 按 cue 表逐拍写页面（`frame(0)` 即 starting state；一镜一页、同 section 用 `at` 硬切；viewport 匹配画幅）
 5. 第一版写完跑 `node openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict output/<film-name>` 量化边界（通用探针，自动读 viewport）；越界先修再继续，改版后再跑
-6. 影片目录内 `look` 循环校验，修到干净（同步勾 TODO）
+6. 影片目录内 `openfilm film look` 循环校验，修到干净（同步勾 TODO）
 7. **第一版完成 → 展示接触表并等用户反馈**（"第一版完成，请确认（OK 继续 / 指出要改的）"），按反馈迭代，不自认为完成
 8. Studio 人机共编（保留 `overrides` 与 `locked` 轨道）；有 `task.md` 时将阶段产出和检查即时记入其中，人工确认后才标「已确认」并推进下一阶段；新会话按项目 `AGENTS.md`（若有）→ `task.md`（若有）→ 生效文件接续
 9. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
-10. **默认不导出**：交付 = Studio 预览 + 交付说明；仅用户当次明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
+10. **默认不导出**：交付 = Studio 预览 + 交付说明；仅用户当次明确要求时 agent 执行（`openfilm film render`；caption track 随片，旧版字幕加 `--subtitles`）
 
 双版（横 + 竖）就建两个工程（如 `xxx` 与 `xxx-vertical`），页面同源改造、版面重排而非缩放。
 
@@ -97,4 +97,4 @@
 - ❌ 擅自下载大文件；声音服务未配 key 就假装能用
 - ❌ 把分镜秒数当锁定值直接开工（有旁白时以 VO 实际时长为准）；为凑时长硬裁内容
 - ❌ 有旁白时先写页面再生成 VO（页内时刻表会全量重算；VO 先行）
-- ❌ 自动导出 / 写 Desktop/Downloads；文本编辑器改 `.film/subtitles.json`
+- ❌ 自动导出 / 写 Desktop/Downloads；文本编辑器改 `.openfilm/subtitles.json`

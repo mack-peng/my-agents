@@ -1,6 +1,6 @@
 # openfilm-agent
 
-OpenFilm 封装 — 把 coding agent 变成 video agent：用**网页**做影片（`film.html` + `window.film.frame(t)`），本地浏览器 Studio 人机共编，`look` 自动校验，`render` 导出无字幕 MP4（带字幕走 Studio 烧录）。
+OpenFilm 封装 — 把 coding agent 变成 video agent：用**网页**做影片（`film.html` + `window.film.frame(t)`），本地浏览器 Studio 人机共编，`openfilm film look` 自动校验，`openfilm film render` 导出 MP4（新项目 caption track 随片；旧版无 caption track 字幕用 `--subtitles`）。
 上游：<https://github.com/openfilm/openfilm>（MIT）· 站点：<https://openfilm.dev>
 
 ## 使用入口（重要）
@@ -49,7 +49,7 @@ pgrep -f "openfilm/studio/server/main.mjs" >/dev/null && echo "studio: running" 
 
 按输出填入模板预检行，如：`Node ✅ v24.1.0 ｜ ffmpeg ✅ 9.0.2 ｜ git ✅ ｜ jq ✅ ｜ 渲染引擎 ✅ ｜ Studio ✅ 运行中`。
 - `jq` 缺失时提示 `brew install jq`（from-doc / 混音配方解析 JSON 用）；环境异常或要贴 issue 时跑 `openfilm doctor`，把输出原样给用户/issue。
-- 展示用词（面向用户一律说人话，不用术语 / 报错腔）：**渲染引擎**（= 无头浏览器 / Playwright headless shell）｜**检查**（= look）｜**导出**（= render；带字幕 = Studio 烧录，默认由用户操作）｜**编辑台**（= Studio）；缺失项写"⏳ 首次使用时自动下载（约 93MB）"，不写命令报错原文。
+- 展示用词（面向用户一律说人话，不用术语 / 报错腔）：**渲染引擎**（= 无头浏览器 / Playwright headless shell）｜**检查**（= look）｜**导出**（= render；带字幕 = Studio 烧录，默认由用户操作）｜**编辑台**（= Studio）；缺失项写"⏳ 首次使用时自动下载（约 118MB）"，不写命令报错原文。
 
 ## 入口判断
 
@@ -71,7 +71,7 @@ ffmpeg -version | head -1         # 缺失 → brew install ffmpeg（本机已�
 git --version                     # Studio 版本保存需要（本机 ✅）
 ```
 
-- 首次用到渲染引擎（Playwright headless shell）时（`open` / `look` / `render`，实测由 `open` 触发）自动下载 **93MB** 到 `~/Library/Caches/ms-playwright/`，一次性；系统里已有 Chromium/Chrome **不能**免除下载（Playwright 只用自管浏览器）。
+- 首次用到渲染引擎（Playwright headless shell）时（`open` / `film look` / `film render`，实测由 `open` 触发）自动下载 **约 118MB** 到 `~/Library/Caches/ms-playwright/`，一次性；系统里已有 Chromium/Chrome **不能**免除下载（Playwright 只用自管浏览器）。
 - 下载失败手动补：`npx playwright-core install chromium-headless-shell`
 - 桌面 app 兜底（自带 ffmpeg + 浏览器，免 CLI 依赖）：<https://openfilm.dev>
 - 不安装官方 skill（`npx skills add openfilm/openfilm` 只有 462B 指针，内容已在本文件）；内置片型技能随 CLI 动态读取，无需安装、不 vendor。
@@ -80,15 +80,15 @@ git --version                     # Studio 版本保存需要（本机 ✅）
 ## 入口与命令（`openfilm <命令>`）
 
 - 本机 `openfilm` 已通过 `npm link` 指向本地 fork `/Users/mack/Open-projects/openfilm/packages/openfilm`；**不要用 `npx openfilm@latest`**（会绕过本地百炼 provider）。链接丢失时重新执行 `cd /Users/mack/Open-projects/openfilm/packages/openfilm && npm link`。
-- **禁止 `openfilm update`**：本地 fork 可能落后上游且带未提交改动（如百炼 provider），update 会覆盖。CLI 打印 "newer version is out" 时只报告给用户，不执行升级；fork 升级是单独的手工任务，不属于本 agent 工作流。
+- **禁止 `openfilm update`**：本地 fork 已同步上游 0.5.8（保留自定义改动），update 可能覆盖 fork 改动。CLI 打印 "newer version is out" 时只报告给用户，不执行升级；fork 升级是单独的手工任务，不属于本 agent 工作流。
 - **不改 OpenFilm fork / CLI / Studio 代码**：openfilm-agent 是文档封装层，除非用户明确要求改 fork，否则只调用不修改。
-- **已获用户授权的 fork 改动记录**（同步上游时留意分歧）：「小红书」导出预设 feed 3:4 → **vertical 9:16**（1080×1920，2026-10-28，commit d033389 @ `feat/bailian-provider`）；百炼 provider 为未提交状态的同仓改动。
+- **已获用户授权的 fork 改动记录**（同步上游时留意分歧）：「小红书」导出预设 feed 3:4 → **vertical 9:16**（1080×1920，commit d033389，保留在 `plugins/film/src/lib/export-spec.ts`）；百炼 provider 已迁入上游插件 `plugins/dashscope`（Alibaba 插件，新增 tts/image/video/translate/voice，2026-12-21 合并上游 0.5.8，merge commit 4386b031 @ `feat/bailian-provider`）。
 - `openfilm` — 完整手册（约千字）；**实现/改片前先跑一次**，细节以手册为准
 - `open [folder | url]` — 建/开影片；相对路径按 cwd 解析；GitHub 地址会被复制进 projects 库后打开
-- 启动 Studio 的 cwd 必须是长期保留的工作台根或影片工程目录，不能是 `tmp/` 等会被清理的目录；`open` 和 `get` 都可能启动 Studio，导出子进程会继承其 cwd，目录删除后会报 `ENOENT ... uv_cwd`。建片时优先从工作台根执行 `openfilm open output/<film-name>`。
-- `look [what] [t | a-b]` — 校验：接触表 + 同一 t 两遍乱序绘制比对 + 页面报错/字体失败/缺失音频/被裁文本检查 + 响度（integrated LUFS / true peak）（**不校验字幕**）；`look 4.5` 单帧、`look 3-6` 区间、`look assets/a.mp4` 媒体文件
-- `render [a-b]` — 导出 MP4（画面+混音；**不烧字幕**；`--4k` / `--blur` 运动模糊 / `--alpha` 透明）；带字幕成片走 Studio 导出中心「烧录字幕」；**默认不执行——导出由用户在 Studio 操作，仅用户当次明确要求"你来导出"时才运行**；输出走项目根默认路径，禁止 `--out` 指向 Desktop/Downloads
-- `get [what]` — 生成配音/音乐/音效/转写/图像/视频（需用户在 Studio → Settings → Providers 用自己的 key 连接服务商；视频 clip 贵，需用户在 Studio 确认）；单独运行可看哪些已连接
+- 启动 Studio 的 cwd 必须是长期保留的工作台根或影片工程目录，不能是 `tmp/` 等会被清理的目录；`open` 和 `media get` 都可能启动 Studio，导出子进程会继承其 cwd，目录删除后会报 `ENOENT ... uv_cwd`。建片时优先从工作台根执行 `openfilm open output/<film-name>`。
+- `film look [what] [t | a-b]` — 校验：接触表 + 同一 t 两遍乱序绘制比对 + 页面报错/字体失败/缺失音频/被裁文本检查 + 响度（integrated LUFS / true peak）；`film look 4.5` 单帧、`film look 3-6` 区间、`film look assets/a.mp4` 媒体文件
+- `film render [a-b]` — 导出 MP4（画面+混音；新项目 caption track 随片；`--subtitles` 只烧旧版无 caption track 的字幕；`--4k` / `--blur` 运动模糊 / `--alpha` 透明）；**默认不执行——导出由用户在 Studio 操作，仅用户当次明确要求"你来导出"时才运行**；输出走项目根默认路径，禁止 `--out` 指向 Desktop/Downloads
+- `media get [what]` — 生成配音/音乐/音效/转写/图像/视频（用户在 Studio → Settings → Services 连接服务商；本地 Ollama/LM Studio/vLLM/llama.cpp 免 key；视频 clip 贵，需用户在 Studio 确认）；OpenRouter 视频模型含 Muse Video 2、HappyWan（替代 Wan 3.0 Prime）；单独运行可看哪些已连接
 - `skills` / `skill <name>` — 内置片型技能（collage、keynote、long-to-short、lyric-video、motion-graphics、presenter-pip、replicate、screen-demo、vintage-film、whiteboard）：打印后**整篇读完照做**；技能文件夹只读，用到的文件复制进影片工程
 - `openfilm <命令> --help` — 单命令选项
 
@@ -125,14 +125,14 @@ window.film = {
 - 页面 t 从 0 起是页面自己的时间；在影片中的位置/时长由 film.html 决定
 - 一镜一页（五镜 = 五个页面），人才能单镜裁剪/重排/替换；共享的字体/颜色/logo 写成公共文件加载
 
-**字幕**：媒体旁同名 `.vtt`（`vo/1.wav` → `vo/1.vtt`），Studio 据此生成影片字幕；**不要在页面里画字幕**。Studio 字幕按词块逐组同声渲染，VTT 必须保留 `get asr` 的词级时间标记（只改文字不动标签）。VO/VTT/混音/字幕 QA 细则见 `references/audio-subtitles.md`。
+**字幕**：媒体旁同名 `.vtt`（`vo/1.wav` → `vo/1.vtt`），Studio 据此生成影片字幕；**不要在页面里画字幕**。Studio 字幕按词块逐组同声渲染，VTT 必须保留 `openfilm media get asr` 的词级时间标记（只改文字不动标签）。VO/VTT/混音/字幕 QA 细则见 `references/audio-subtitles.md`。
 
-- VTT 是字幕源；`get asr` 只提供时间轴，文字必须以口播稿校正（专名、版本号、英文缩写常被听错）。
-- `openfilm look` 看不到字幕；字幕要在 Studio 预览或烧录导出后抽帧验收。
-- 当前 `openfilm render` 只出画面+混音，**不烧字幕**；带字幕成片用 Studio 导出中心勾选「烧录字幕」（自动化可用导出 API 的 `burnSubtitles: true`）。
+- VTT 是字幕源；`openfilm media get asr` 只提供时间轴，文字必须以口播稿校正（专名、版本号、英文缩写常被听错）。
+- `openfilm film look` 会画出 caption track；字幕画面仍以带字幕抽帧验收为准。
+- 当前 `openfilm film render` 默认包含 caption track；旧版无 caption track 项目用 `--subtitles` 烧录；Studio 导出中心「烧录字幕」/ 导出 API `burnSubtitles: true` 仍可用。
 - 竖屏字幕基线（1080×1920）：`y≈0.82`、字号 `3.8%`、黑色 box 深色片 `25%` / 浅色片 `62%`、圆角 `.22em`、padding `.55/.24em`、无描边无阴影；位置用相对比例，不写死像素（**数值以 `references/audio-subtitles.md` 为准**）。**新项目默认 y=0.72（带 ~1345–1420），有字幕的新片先经 Studio API 应用基线，否则压内容。**若压住正文/下一章标题/结尾大字，经 Studio 调位置。`at` / `speed` 改动字幕后随；换音频或换音色要重做 VTT。
 - **竖屏全片安全区**（2026-11 v3 红框实测入档）：顶部 0–220、内容 240–1480、右界 x≤940（右侧互动列）、字幕带 ~1502–1646（基线 0.82）、平台描述区 1620 以下留空（**数值以 `references/visual-qa.md` 为准**）；量边界用 `openfilm-agent/scripts/probe-safe-area.mjs --overlap --strict`（成对重叠 + 安全区双检，结构不匹配 exit 2），**以实机截图标定为准、别凭记忆**。细则与实测教训见 `references/visual-qa.md`。
-- 字幕位置/样式属于人（`.film/subtitles.json`），**禁止文本编辑器直接改 JSON**；用户明确要求调整时，通过 Studio UI 或 Studio API 操作（等同于人在 Studio 改），改前先读当前配置。**例外**：没有浏览器会话、无法走 API 时可按 `references/audio-subtitles.md` 的权宜流程直改（先备份）。交付前抽开头、首个内容镜、密集信息镜、结尾四帧，并补查关键事实触发词与切换瞬间。
+- 字幕位置/样式属于人（`.openfilm/subtitles.json`），**禁止文本编辑器直接改 JSON**；用户明确要求调整时，通过 Studio UI 或 Studio API 操作（等同于人在 Studio 改），改前先读当前配置。**例外**：没有浏览器会话、无法走 API 时可按 `references/audio-subtitles.md` 的权宜流程直改（先备份）。**caption track 样式以 `captions/*.vtt` 的 STYLE/REGION 为准；经 API 改完 `.openfilm/subtitles.json` 后需把样式同步到 caption track VTT（或重新生成 caption track），否则 `film look` / `film render` 仍显示旧样式。**交付前抽开头、首个内容镜、密集信息镜、结尾四帧，并补查关键事实触发词与切换瞬间。
 - **TTS 输入稿 ≠ 字幕显示稿**（读音改写表、"1M 读一兆"约定）与**口播稿自检** → `references/audio-subtitles.md`；画面/图表类 QA 教训（图表诚实、SVG 指针映射、look 高发问题）→ `references/visual-qa.md`
 
 ## 前期创作（pre-production）
@@ -152,6 +152,7 @@ window.film = {
 - 媒体文件绝不裁剪/转码成新文件——裁只改 `#t=`，快慢只改 `speed`；裁剪显示交给 CSS
 - 随手清理：`assets/` 只留影片用得到的媒体；做素材的中间产物删掉
 - `.` 开头的文件/目录（`.film`、`.git`）属于工具，不动
+- **Studio 0.5.8 人机共编后期能力**（属人的修改，agent 不重做、不清除）：画面稳定（检查器 → 属性）、模糊填充（适应/填充/拉伸旁）、颜色标签（右键片段）、美颜预设（带人像缩略图）、从视频选一帧做封面、导出失败继续/重新导出、吸附切割、多音轨视频（添加其余声音）、链接文件夹、HEIC 显示、GPU 导出；遇到 `.film` / `overrides` / `locked` / 标记与颜色标签原样保留
 
 ## 编排纪律（多阶段任务通用）
 
@@ -165,8 +166,8 @@ window.film = {
 
 **Hard Stop**（不做不请自来的动作）：
 
-- **默认不导出**：不 `render`、不自动 Studio 导出/烧字幕——导出由用户在 Studio 操作；仅用户当次明确说"你来导出"时才执行，输出走项目根默认路径，禁止写 Desktop/Downloads
-- 不替用户做 `get` 媒体（需先配 key；视频 clip 需用户在 Studio 确认）；provider 报错先报告用户，不静默切换服务商
+- **默认不导出**：不 `film render`、不自动 Studio 导出/烧字幕——导出由用户在 Studio 操作；仅用户当次明确说"你来导出"时才执行，输出走项目根默认路径，禁止写 Desktop/Downloads
+- 不替用户做 `media get` 媒体（需先配 key 或连接本地模型 Ollama/LM Studio/vLLM/llama.cpp；视频 clip 需用户在 Studio 确认）；provider 报错先报告用户，不静默切换服务商
 - 不自动跳过 workflow 声明的确认点；不把未确认的内部内容做进片子
 - 不动 `locked` 轨道与 `overrides`；不无故关闭用户的 Studio（导出故障需重启时按 `workflows/delivery-check.md` 空闲恢复）；不跑 `openfilm update`；不改 OpenFilm fork/CLI/Studio 代码
 
@@ -174,7 +175,7 @@ window.film = {
 
 - 长文档先落盘 `input/`（gitignored）；设计阶段只引用落盘文件与确认过的选取表，不在对话里重贴全文
 - 跨环节只传"确认过的结论"（选取表 / 分镜表 / TODO 状态），不传原始全文与中间产物
-- 多阶段或需要跨会话接续的工程，在工程根用 `templates/task.md` 建一份 `task.md`，记录生效脚本、阶段结果、确认状态和下一步。只有本片有特殊执行顺序或人工确认点，或需要脱离本工作台跨电脑接续时，才从 `templates/project-AGENTS.md` 建薄的项目 `AGENTS.md`；**建立项目 `AGENTS.md` 时必须同时建立 `task.md`**，因为模板依赖其中的当前状态。通用制作规则仍在本 agent，不复制到每个项目。≤15s 单信息轻量片不强制建立这两份文件。进度与可核对的检查结果随时更新，只有人确认后才将草稿标为「已确认」并推进受控阶段。新会话先读项目 `AGENTS.md`（若有）、`task.md`（若有）和它们指向的生效文件；跨电脑移动的是包含工程、素材及 `.film/` 的完整目录。文件是执行依据，不保证 AI 不犯错，结果仍由人复核。
+- 多阶段或需要跨会话接续的工程，在工程根用 `templates/task.md` 建一份 `task.md`，记录生效脚本、阶段结果、确认状态和下一步。只有本片有特殊执行顺序或人工确认点，或需要脱离本工作台跨电脑接续时，才从 `templates/project-AGENTS.md` 建薄的项目 `AGENTS.md`；**建立项目 `AGENTS.md` 时必须同时建立 `task.md`**，因为模板依赖其中的当前状态。通用制作规则仍在本 agent，不复制到每个项目。≤15s 单信息轻量片不强制建立这两份文件。进度与可核对的检查结果随时更新，只有人确认后才将草稿标为「已确认」并推进受控阶段。新会话先读项目 `AGENTS.md`（若有）、`task.md`（若有）和它们指向的生效文件；跨电脑移动的是包含工程、素材及 `.openfilm/` 的完整目录。文件是执行依据，不保证 AI 不犯错，结果仍由人复核。
 
 ## 标准工作流
 
@@ -183,14 +184,14 @@ window.film = {
 1. **脚本文本先行**：读 `references/preproduction.md` + 路由到的片型 skill，出 brief → **视频脚本（文本内容编排：开场/段落/口播原句/屏幕字/结尾）** → 按 `references/script-review.md` 内部审稿与修改；**通过后交用户确认完整口播文本**，确认后才出镜头表并制作（≤15s 轻量模式可合并；合并点以各 workflow 声明为准）；有旁白时按字数预算估秒（`references/audio-subtitles.md`）。
 2. **镜头表**：文本确认后按 `templates/shotlist.md` 出 `page` / `at` / `duration`（预算）/ 首帧 / 画面事件 / 末帧交接 / core-cut，转 TODO 清单。
 3. 仓库根执行 `openfilm open output/<film-name>` 建片（Studio 很快在场，用户在浏览器里实时看变化、可随时手动编辑）；按上述条件建立工程根 `task.md` 与项目 `AGENTS.md`，及时记录阶段状态，人工确认后才标为「已确认」
-4. **有旁白：先出全部 VO，再写页面**：`get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
-5. **写页面 Pre-flight（缺一步不得动手）**：读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）→ 按安全区留空（数值以 references 为准）→ **有字幕时**先应用字幕基线（`references/audio-subtitles.md`；无字幕片跳过、不碰 `.film/subtitles.json`）→ 按 cue 表写页面 + 编排 film.html（`frame(0)` 即 starting state；一镜一页、同 section 顺序 `at`；viewport 匹配画幅）→ 第一版写完跑 `probe-safe-area.mjs` 量化边界
-6. 在影片目录内 `openfilm look` 校验（确定性 + 报错 + 响度；不校验字幕层），修 → look → 修，直到干净
+4. **有旁白：先出全部 VO，再写页面**：`openfilm media get tts` 生成 → loudnorm → `ffprobe` 量实际时长 → 没有词级时间时才 `openfilm media get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填镜头表 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
+5. **写页面 Pre-flight（缺一步不得动手）**：读 `references/visual-qa.md`（安全区/手机可读/shot-card/纯函数两条硬规则）→ 按安全区留空（数值以 references 为准）→ **有字幕时**先应用字幕基线（`references/audio-subtitles.md`；无字幕片跳过、不碰 `.openfilm/subtitles.json`）→ 按 cue 表写页面 + 编排 film.html（`frame(0)` 即 starting state；一镜一页、同 section 顺序 `at`；viewport 匹配画幅）→ 第一版写完跑 `probe-safe-area.mjs` 量化边界
+6. 在影片目录内 `openfilm film look` 校验（确定性 + 报错 + 响度），修 → film look → 修，直到干净
 7. **后期验收**：按 `workflows/delivery-check.md` 执行（脚本审稿记录 / Story QA / 390px / 字幕与关键事实抽帧 / 混音 / 封面 / TODO 清零 / 交付说明）
-8. 交付 = Studio 预览 + 交付说明；**默认不导出**——用户在 Studio 操作；仅用户明确要求时 agent 执行（无字幕 `render`，带字幕 Studio 烧录）
-9. 需要生成的素材 → `get`（先引导用户在 Studio 配好服务商 key）
+8. 交付 = Studio 预览 + 交付说明；**默认不导出**——用户在 Studio 操作；仅用户明确要求时 agent 执行（`film render`；caption track 随片，旧版字幕加 `--subtitles`）
+9. 需要生成的素材 → `media get`（先引导用户在 Studio 配好服务商 key）
 
-**改片**：先读 film.html、相关页面与 VTT；**改文案时先出改后的脚本文本，按 `references/script-review.md` 审过后请用户确认**，再改页面/VTT → 只改意图内部分 → `look` 复验（结构性改动先按 `references/preproduction.md` 做 structure diagnosis，再按 workflow 声明的确认点执行）。
+**改片**：先读 film.html、相关页面与 VTT；**改文案时先出改后的脚本文本，按 `references/script-review.md` 审过后请用户确认**，再改页面/VTT → 只改意图内部分 → `openfilm film look` 复验（结构性改动先按 `references/preproduction.md` 做 structure diagnosis，再按 workflow 声明的确认点执行）。
 
 ## 输入输出
 

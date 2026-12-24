@@ -57,7 +57,7 @@
 - 每镜 = 0.25 lead + VO 实测 + 0.30 tail；末镜 +2.5s 淡出
 - 页内时刻 = VO cue + 0.25；`frame(t)` 每帧重算 opacity/transform/width，家具静态写在 HTML
 - 音色：Cherry（百炼）；实测语速偏慢，预算按 5.5 字/秒会偏乐观，以 `ffprobe` 为准
-- `get tts` 返回 `transcript: none`（本地百炼 fork）→ 必须 `get asr --src` 取时间轴，文字按口播稿校正
+- `openfilm media get tts` 返回 `transcript: none`（本地百炼 fork）→ 必须 `openfilm media get asr --src` 取时间轴，文字按口播稿校正
 - ASR 的 VTT 末 cue 常比音频长 0.4–0.5s → `check-vtt` 会报错；把末 cue 结束改到音频时长 −0.02
 - `probe-safe-area.mjs` 需 `OPENFILM_PLAYWRIGHT` 指到 `playwright-core/index.js`（目录 import 会报 `ERR_UNSUPPORTED_DIR_IMPORT`）
 - 无 GPU：WebGL 走 SwiftShader；纯 DOM/CSS 不受影响
@@ -69,6 +69,6 @@
 - [ ] 每条有数字 + 许可/可得性 + 价格或限制
 - [ ] 无第二人称、无评论腔、无“无发布厂商”行
 - [ ] 权限词准确：“可下载”不写成“开源”
-- [ ] `look` 干净；`probe --overlap --strict` 无越界/重叠
+- [ ] `openfilm film look` 干净；`probe --overlap --strict` 无越界/重叠
 - [ ] 390px 可读；字幕抽 4 帧 + 关键数字切换帧
 - [ ] 默认无来源行；来源在 `publish.md` / 交付说明

@@ -11,7 +11,7 @@
   - 单一问题、机制解释、深度分析 → **信息解读**（走 `references/preproduction.md` 的三幕结构）
   - 产品/发布/品牌 → **产品叙事**（走 `narrated-product-film` 等片型 skill）
   - 用户未指定时按来源形态给默认值，并在方案中标注；风格优先于「4–5 条甜点位」
-- **目标**：平台与受众（封面/发布物料默认按小红书）；时长（有旁白时按内容定，不硬凑 60s——先确认内容，最终以 VO 实际时长锁定）；横版 / 竖版 / 双版；要不要声音（需用户先在 Studio → Settings → Providers 配 key）
+- **目标**：平台与受众（封面/发布物料默认按小红书）；时长（有旁白时按内容定，不硬凑 60s——先确认内容，最终以 VO 实际时长锁定）；横版 / 竖版 / 双版；要不要声音（需用户先在 Studio → Settings → Services 配 key（本地模型免 key））
 - **内容限制（重要）**：
   - 哪些内容**可对外**？内部数据 / 内部人名 / 未公开信息要剔除或脱敏（用户圈定"可公开"范围）
   - 标题/结论是否允许改写（事实与数字**永不**改写，只可重写标题与措辞）
@@ -76,15 +76,15 @@
 
 1. **出镜头表**：从 `script.md` 按 `templates/shotlist.md` 派生 `page` / `at` / `duration`（预算）/ 首帧 / 画面事件及触发词 / 末帧交接 / 素材证据 / core-cut；新闻简讯体用 `templates/news-shotlist.md`（10 镜：导语 1 + 动态 8 + 下期 1）；转 TODO。
 2. 从工作台根运行 `openfilm open output/<film-name>` 建片；把已确认的完整 `script.md` 与新片阶段的 `input/<slug>-script-review.md` 归档到工程 `preproduction/`，审稿记录保留对应 PASS 版本。多阶段或跨会话工程按 `templates/task.md` 建工程根 `task.md`，记生效脚本、已确认的选取与下一步；有特殊顺序/确认点或需跨电脑独立接续时，再按 `templates/project-AGENTS.md` 建项目 `AGENTS.md`，并确保同目录已有 `task.md`。≤15s 单信息轻量片不强制。
-3. **有旁白先出全部 VO**：`get tts` 生成 → loudnorm → `ffprobe` 量时长 → 无词级时间时才 `get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
+3. **有旁白先出全部 VO**：`openfilm media get tts` 生成 → loudnorm → `ffprobe` 量时长 → 无词级时间时才 `openfilm media get asr` → 按确认稿校正词级 VTT → 建各镜 cue 表（in/out + 页内时刻）→ 回填 `at`/`duration` 锁定总时长（详见 `references/audio-subtitles.md`）
 4. **写页面 Pre-flight**（读 `references/visual-qa.md`；有字幕先应用基线）→ 按 cue 表逐拍写页面（`frame(0)` 即 starting state）→ 编译词级字幕和出字时间 → `probe-safe-area.mjs` 量边界
-5. `look` 循环 → Studio 人机共编 → 有 `task.md` 时即时记录进度与检查结果，人工确认后才标「已确认」并推进 → 按 `workflows/delivery-check.md` 验收交付
+5. `openfilm film look` 循环 → Studio 人机共编 → 有 `task.md` 时即时记录进度与检查结果，人工确认后才标「已确认」并推进 → 按 `workflows/delivery-check.md` 验收交付
 
-**默认不导出**（用户在 Studio 操作；有旁白/字幕成片走 Studio 烧录导出，`render` 不含字幕）。
+**默认不导出**（用户在 Studio 操作；`openfilm film render` 的 caption track 随片，旧版无 caption track 字幕加 `--subtitles`）。
 
 **系列化（周刊复用）**：如果是周期性内容，首期按"可复用模板"做——
 - 固定复用：栏目标识、色板与字体、字幕样式、安全区、声音基线及 `frame(t)` 技术脚手架；文案与事实可集中在 `content.js`，一镜一页仍保留。每镜按该拍的证据与画面动作选择主体、构图和转场。仅在同一组对象需要刻意对照时使用同构数据模板；整期相邻镜头不能只换 `data-scene`、标题和数字。
-- 后续每期：**先改本期脚本文本并让用户确认**，再复制上一期工程（命名 `<series>-YYYY-MM-DD`），复用栏目标识、字幕安全区和收尾样式。按本期问题和证据重排镜头，替换文案、素材与封面，再按本期旁白更新时间线和触发词，重编 VTT 和画面时间，清理旧 assets 并跑 `look` 复验。
+- 后续每期：**先改本期脚本文本并让用户确认**，再复制上一期工程（命名 `<series>-YYYY-MM-DD`），复用栏目标识、字幕安全区和收尾样式。按本期问题和证据重排镜头，替换文案、素材与封面，再按本期旁白更新时间线和触发词，重编 VTT 和画面时间，清理旧 assets 并跑 `openfilm film look` 复验。
 - 不直接改归档期工程；在交付说明里写清"下期改哪个文件哪几行"
 - **recipe 记录本期基线参数**：字幕 `pos.y / box(透明度,padding,radius)`、内容左右留白、封面尺寸与主题、总时长——下期照抄再改内容，避免每期重新调
 
@@ -101,5 +101,5 @@
 - ❌ 新闻简讯体把“权重可下载”写成“开源”；把 26 项逐条念成流水账；保留“本周无发布”行；用“下半场/才配/最直接”等评论腔
 - ❌ 未经用户确认把内部 / 敏感内容做进片子（闸门 1 必须逐条过）
 - ❌ 长文不裁剪直接塞满分镜（时长失真、信息过载）
-- ❌ 脚本文本未确认就出正式镜头表/写页面；跳过闸门 1 / 2；跳过 `look` 直接交付
+- ❌ 脚本文本未确认就出正式镜头表/写页面；跳过闸门 1 / 2；跳过 `openfilm film look` 直接交付
 - ❌ 把分镜秒数当锁定值（VO 后必须回填）；自动导出 / 写 Desktop/Downloads
