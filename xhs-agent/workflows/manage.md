@@ -2,7 +2,7 @@
 
 进入条件：用户要「看看我小红书上的小工具 / 管理小工具 / 上传 / 预览 / 送审 / 查审核 / 改名改简介 / PC 模拟器」。
 
-核心体验：**先知道当前小红书账号下的真实发布情况，再根据状态询问用户要做什么**；所有写操作逐档 sign-off，按需引导缺失依赖。
+核心体验：**先知道当前小红书账号下的真实发布情况，再根据状态询问用户要做什么**；写操作按流程组合并 sign-off（「上传并预览」一次确认完成上传+二维码；「预览通过，可以送审」一次确认完成送审），按需引导缺失依赖。
 
 `redapp-cli` 是本 agent 管辖的 skill（`.agents/skills/redapp-cli/`），命令协议与安全约束以 `.agents/skills/redapp-cli/SKILL.md` 及 references 为准。
 
@@ -89,6 +89,15 @@ redapp list --source thirdAgent --page-num 1 --page-size 20 --agent
 
 ## Step 3 动作执行（每次只推进一小步）
 
+### 确认点合并（2026-12-24——避免每步都要用户重复确认）
+
+一次用户确认 = 一个完整阶段，能在当轮跑完的连续动作自动跑完，中间不再逐条请求确认：
+
+1. **「上传并预览」一次确认**：确认后在当轮自动完成 pkg（+ 需要用于预览的素材）`upload` dry-run→confirm，然后 `preview` dry-run→confirm 并交付二维码。中间每条命令仍单独 dry-run 并核对 `planHash`，不一致 / 报错 / 缺参数才停下。
+2. **「预览通过，可以送审」一次确认**：收到后当轮按顺序自动完成：**项目代码提交（有代码改动时先 `git commit`，记录 branch / commit hash；失败或仍有未提交代码改动即停）** →（如需）图标 / 封面 `upload` dry-run→confirm → `submit` dry-run→confirm → `status` / `history` 回查；不再逐条确认。
+3. 编辑基础信息：用户确认要改的内容后，当轮自动 dry-run→confirm 并回查；只读查询与登录扫码除外（登录仍需用户扫码）。
+4. 只做单独动作（如只说「上传」）：确认后只跑到该动作结束（上传回执）并停在交付处，不擅自顺带预览 / 送审。
+
 ### A. 更新 / 升级版本
 
 1. 确认目标 appId / 当前版本 / 新版本号：
@@ -97,11 +106,14 @@ redapp list --source thirdAgent --page-num 1 --page-size 20 --agent
    - 已有合规 zip（`output/{date}-{slug}/…-minitool-v{version}.zip`）→ 直接复用
    - 需要改代码或没有合规包 → 转 `workflows/convert.md`（代码变更交 `use code-agent`，目标分支建议 `feat-xhs-tool`）；完成后带原 appId/版本回到本流程
 3. 素材：自动复用该小工具现有线上图标 / 封面（或项目/本地已有素材）；缺失时才询问用户或内部委托 `use image-agent` 生成
-4. 按下方「上传素材」「预览」「送审」逐步执行，每步独立 sign-off
+4. 按下方「上传素材」「预览」「送审」执行：上传+预览合并为一次确认，送审在「预览通过，可以送审」后一次确认
 
 ### B. 上传素材
 
-所有写操作**先 dry-run → 核对 planHash → 再 confirm**；dry-run 计划用一句话回给用户确认关键信息。
+所有写操作**内部先 dry-run → 核对 planHash → 再 confirm**；用户侧只需一次阶段确认：
+- 用户已确认「上传并预览」时，上传与预览在同轮连续执行到二维码交付；
+- 仅确认「上传」时，执行到上传回执即交付并停止；
+- dry-run 的 planHash / 字段 / 账号与环境不一致、参数缺失或命令报错时停下汇报，不静默重试。
 
 ```bash
 redapp upload --file "<FILE>" --type pkg <ENV_ARGS> --dry-run --agent
@@ -143,16 +155,25 @@ redapp preview --source thirdAgent <ENV_ARGS> --file "./preview.json" --confirm 
 - `--qr-out` 不能覆盖已有文件；交付 `qrCodePath`（绝对路径）+ `previewUrl`；无法内嵌展示时给出可打开的二维码路径与授权链接
 - **UI 反馈迭代（Figma 先行）**：预览反馈涉及 UI / 交互改动时，先更新 Figma 小红书小工具手机设计区（同页单独 Section、Phone 390×844；见 `references/xhs-ui-patterns.md`），再改代码；每轮重新打包生成**新 zip（新 md5/fileId）** 上传与**新二维码文件名**（如 `-preview-qr-v2.png`），旧 QR / 预览 / zip 标记 superseded，不复用旧 planHash；更新 `session.json` / `manifest.md` / `audit.json`；按 `references/xhs-ui-patterns.md` 8 维复核（UI 好看 / UX 流畅 / 热路径 ≤ O(N) / 可玩性 / 爽感 / 结果图社交 / 分享 / 排行榜）
 - **预览期 1005 不是代码 bug**：`submitScore` / `getRankList` / `getMyRank` 返回 1005（排行榜未授权）通常是发布配置未勾选「用户头像和昵称」`apiCloudStore` 或新权限尚未发布生效；预览期可表现为排行榜入口消失 / 点开一闪而过。能力 `enabled` 与授权 `unavailable` 分开处理，`unavailable` 可回到首页重置重试；送审必须勾选 `photos` + `apiCloudStore`，发布后复测确认
-- 明确请用户扫码体验页面加载与主要交互；**只有用户明确回复「预览通过，可以送审」才允许 submit confirm**；「已扫码」不算通过
+- 明确请用户扫码体验页面加载与主要交互；**只有用户明确回复「预览通过，可以送审」才允许 submit confirm**；「已扫码」不算通过。「上传并预览」的确认已覆盖生成二维码这一动作，预览 dry-run→confirm 仍要核对 planHash 后自动完成
 - 用户报问题 → 修改代码 / 素材 / 配置 → 重新打包 → 重新生成预览（新 QR 文件名），不复用旧 planHash
 - 代码问题 → 转 `workflows/convert.md` + `use code-agent`
 
 ### D. 送审
 
+**送审前门禁：先提交项目代码**（收到「预览通过，可以送审」后、submit 之前执行）：
+1. 从 `manifest.md` / `session.json` 确认目标项目根与分支；`git status --short` 检查改动范围
+2. 仅提交本次项目代码（`git add` 相关文件 → `git commit`，英文 `<type>(<scope>): ...` 规范）；**不提交** `output/` / `tmp/` / `.env` / 密钥 / 无关文件；禁止 force push
+3. 校验工作区无未提交代码改动（`git status --short` 干净），提交版本与待送审 zip 一致：commit 后若又改代码，必须重新构建 / 打包 / 预览，不能送审旧包
+4. 记录 branch / commit hash 到 `session.json` / `manifest.md` / audit；提交失败、非 git 项目或仍脏时停下汇报，不 submit（非 git 项目需用户明确确认豁免后才能继续）
+5. 是否 `git push` 按用户指示 / 仓库约定，不属于送审门禁必需步骤
+
 ```bash
 redapp submit --source thirdAgent <ENV_ARGS> --file "./submit.json" --dry-run --agent
 redapp submit --source thirdAgent <ENV_ARGS> --file "./submit.json" --confirm "<PLAN_HASH>" --agent
 ```
+
+收到用户明确「预览通过，可以送审」后，按确认点合并规则，当轮连续完成：**项目代码提交（git commit）** → 必要的图标/封面上传（dry-run→confirm）→ submit dry-run→confirm → status 回查；中间无需逐条确认。若送审资料（名称/简介/类目/权限/素材）缺失，先一次性集中补齐再继续。
 
 `submit.json` 字段（新建省略 appId；升级已有小工具必须带真实 appId）：
 
@@ -182,7 +203,7 @@ redapp submit --source thirdAgent <ENV_ARGS> --file "./submit.json" --confirm "<
   - 2026-12-22 权限校验升级后，未勾选权限的调用会被拦截
 - AI 内测能力不能通过第三方 Agent 上传；需要 AI 时改手动上传 / 平台加白构建或移除 AI 入口
 - `authorizations` 不硬编码空数组；dry-run 前人工核对
-- 送审 confirm 前再次核对：预览已通过，且内容与当前 submit.json / 代码包 / 账号 / 环境 / source 一致；发生变化必须重新预览
+- 送审 confirm 前再次核对：预览已通过、**项目代码已提交且工作区无未提交代码改动（记录 branch / commit hash）**，且内容与当前 submit.json / 代码包 / 账号 / 环境 / source 一致；发生变化必须重新预览
 - `RESULT_JSON.status=submitted` 才算送审接收成功，记录返回 appId；不宣称审核通过 / 已发布
 - 提交后查状态：
   ```bash
@@ -239,11 +260,12 @@ redapp dev --dir "./dist" <ENV_ARGS> --agent
 
 ## Hard Stop
 
-- 登录 / 上传 / 预览 / 送审 / 编辑必须由用户在本轮显式触发；不跨动作擅自推进
+- 登录 / 上传并预览 / 送审 / 编辑必须由用户在本轮显式触发；「上传并预览」「预览通过，可以送审」各自作为一个阶段一次确认，阶段内连续命令自动执行但每条仍需 dry-run 并核对 planHash；单独只说「上传」时不得顺带预览 / 送审
 - Token / Cookie / 授权链接原文不入库、不进报告；`.skillhub-upload` 目录已 gitignore
 - 不主动装 CLI / npm / 模拟器依赖；安装失败报告，不静默换包名 / 版本线
 - 预览通过反馈缺失 → 不确认 submit；`RESULT_JSON.status≠submitted` 不宣称送审成功
-- 所有 dry-run 未通过先修；`planHash` 变化不得复用
+- **送审前项目代码未提交 / 仍有未提交代码改动 / 提交失败 → 不 submit confirm**；不把 `output/`、`tmp/`、密钥 / `.env` 提交进项目仓库；commit 后改代码必须重新构建/打包/预览
+- 所有 dry-run 未通过先修；`planHash` 变化不得复用；用户确认按阶段合并，但任何 dry-run 不一致 / 报错 / 缺项都要停下汇报
 - HTTP 200 ≠ 业务成功，以 `RESULT_JSON` 内业务 code 为准
 - `submitted` 只代表接收送审，不等于审核通过 / 发布成功
 - 使用 `submitScore` 但未勾选头像昵称授权 → 不送审；先隐藏入口或改无排行版本；2026-12-22 权限校验升级前检查发布配置
@@ -254,3 +276,6 @@ redapp dev --dir "./dist" <ENV_ARGS> --agent
 
 - 2026-12-17 重构为「让Agent帮我管理小工具」：新增先查询当前发布情况的状态看板 + 按状态询问用户动作；按需引导依赖；素材复用 / 缺失处理；代码问题回流工作流 1；保留全部 redapp-cli 安全门禁
 - 2026-12-18 增补：Windows 工具链（`scripts/xhs-tool.mjs` + `references/windows-tooling.md`）；预览反馈迭代闭环（Figma 先行 / 新 QR 文件名 / 旧预览作废）；预览期 1005 权限说明与 `enabled`/`unavailable` 分离；通用体验规范 `references/xhs-ui-patterns.md`
+
+- 2026-12-24 确认点合并：「上传并预览」一次确认完成上传+预览二维码；「预览通过，可以送审」一次确认完成素材上传+送审+状态回查；内部仍逐条 dry-run 核对 planHash；单独「上传」仍只交付上传回执
+- 2026-12-24 送审前项目代码提交门禁：收到「预览通过，可以送审」后先提交项目代码（git commit，记录 branch / commit hash，工作区无未提交代码改动且 zip 对应提交版本），再执行素材上传 / submit / 状态回查；commit 后改代码需重新打包预览；仅 edit 不涉及

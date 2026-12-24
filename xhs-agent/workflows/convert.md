@@ -245,10 +245,15 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 
 然后按需询问：
 
-> 产物已就绪。要现在上传到小红书并生成预览吗？（预览通过后才能送审）
+> 产物已就绪。要现在上传并生成预览二维码吗？（一次确认即完成上传+预览；预览通过后才能送审）
 
 - 用户要 → 携带项目路径、zip 路径、目标 appId（升级时）、版本号进入 `workflows/manage.md`，不重复询问已知信息
 - 用户不要 → 停在产物交付，保留 manifest 供后续续接
+
+**代码提交（进入送审前门禁）**：
+- 进入送审前必须在目标项目仓库提交本次代码改动（`git commit`，英文 `<type>(<scope>): ...`，不提交 `output/` / `tmp/` / `.env` / 密钥 / 无关文件），确保工作区无未提交代码改动且 zip 对应已提交版本
+- 记录 branch / commit hash 到 `manifest.md` / `session.json` / audit；commit 后若再改代码，必须重新构建 / 打包 / 预览
+- 是否 `git push` 按用户指示或仓库约定，禁止 force push；未提交不进入送审 confirm
 
 ## Hard Stop
 
@@ -261,8 +266,10 @@ CAP_* 默认值、权限勾选、第三方 Agent 上传限制、zip 布局与文
 - 内测能力默认 P2/P3 入口 + 隐藏降级；`CAP_AI` 默认关；`CAP_REWARD` 确认开通后才开
 - 所有平台调用必须可降级且不在游戏循环调用写接口
 - 未实测项必须在交付中明确标注，不用普通浏览器结果冒充真机验收
+- **送审前项目代码未提交 / 仍有未提交代码改动 / 提交失败 → 不进入送审**；不提交 `output/` / `tmp/` / 密钥 / `.env`；commit 后改代码必须重新打包与预览
 
 ## 修改记录
 
 - 2026-12-17 由旧版 ① 打包改造 + ⑦ 能力接入合并重构：面向用户单流程；新增最新能力适配 / 升级方案 / 分支与 code-agent 衔接 / zip 白名单（`.ico` 教训）/ 送审衔接；不再承接推广 / 竞品 / 数据复盘
 - 2026-12-18 增补：UI 改动 Figma 先行（小红书小工具独立手机设计区，同页单独 Section）；通用体验规范 `references/xhs-ui-patterns.md`；打包/hash 改用 `scripts/xhs-tool.mjs`（Windows 工具链见 `references/windows-tooling.md`）
+- 2026-12-24 送审前项目代码提交门禁：代码交付后须先 `git commit`（英文规范，排除 output/tmp/密钥）、记录 branch / commit hash 且工作区干净，zip 对应提交版本后才可进入送审
